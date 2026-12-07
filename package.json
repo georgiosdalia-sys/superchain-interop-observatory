@@ -1,0 +1,21 @@
+{
+  "name": "superchain-interop-observatory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent, read-only observability and safety analysis for native OP Stack interoperability.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
