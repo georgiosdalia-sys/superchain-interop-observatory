@@ -59,11 +59,14 @@ export function analyzeReorgImpact(
 
   let queueIndex = 0;
 
-  while (queueIndex < queue.length) {
-    const current = queue[queueIndex];
-    queueIndex += 1;
+  while const current = queue[queueIndex];
+queueIndex += 1;
 
-    const currentKey = getBlockKey(current);
+if (current === undefined) {
+  continue;
+}
+
+const currentKey = getBlockKey(current);
 
     // Include known descendants on the same chain.
     for (const candidate of snapshot.blocks) {
