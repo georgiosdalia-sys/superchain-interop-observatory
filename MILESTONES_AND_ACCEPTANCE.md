@@ -1,0 +1,381 @@
+# Superchain Interop Observatory
+
+## Milestones and Acceptance Criteria
+
+**Document:** MILESTONES_AND_ACCEPTANCE.md  
+**Project:** Superchain Interop Observatory (SIO)  
+**Version:** 0.1.0  
+**Status:** Initial Development Roadmap
+
+---
+
+## 1. Purpose
+
+This document defines the implementation milestones, deliverables, verification requirements, and acceptance criteria for the Superchain Interop Observatory (SIO).
+
+Its purpose is to make development measurable and prevent planned capabilities from being presented as implemented or production-ready before they have been verified.
+
+SIO remains an independent, read-only observability and safety-analysis system for native OP Stack interoperability.
+
+It does not replace protocol components or independently establish protocol validity, canonicality, or finality.
+
+## 2. Milestone Governance
+
+Every milestone must have:
+
+- Explicit scope.
+- Defined deliverables.
+- Testable acceptance criteria.
+- Documented limitations.
+- Reproducible verification evidence.
+
+A milestone is not complete merely because its code has been written.
+
+Completion requires successful verification of its acceptance criteria.
+
+If a requirement cannot be verified, its status must remain incomplete or explicitly blocked.
+
+### Status Definitions
+
+- **PLANNED:** Work has not started.
+- **IN_PROGRESS:** Implementation or verification is underway.
+- **BLOCKED:** Work cannot proceed because of an unresolved dependency.
+- **VERIFIED:** All defined acceptance criteria have passed.
+- **DEFERRED:** Work has intentionally been postponed, with a documented reason.
+
+No milestone may be marked VERIFIED based solely on documentation or unexecuted tests.
+
+## 3. M0: Architecture Foundation
+
+### Objective
+
+Establish the system architecture, domain model, security boundaries, and specification-alignment process.
+
+### Deliverables
+
+- README.md
+- ARCHITECTURE.md
+- THREAT_MODEL.md
+- RESEARCH_AND_DIFFERENTIATION.md
+- MILESTONES_AND_ACCEPTANCE.md
+- Initial domain model.
+- Documented system boundaries.
+- Initial testing strategy.
+
+### Acceptance Criteria
+
+- [ ] All core domain entities are documented.
+- [ ] The five architectural layers are defined.
+- [ ] Trust boundaries and threat scenarios are documented.
+- [ ] Read-only operational boundaries are explicit.
+- [ ] Unknown and conflicting evidence are treated conservatively.
+- [ ] Relevant OP Stack specifications are referenced.
+- [ ] Planned capabilities are clearly distinguished from implemented capabilities.
+- [ ] Documentation is internally consistent.
+
+### Exit Condition
+
+The architecture and development boundaries are sufficiently defined to begin implementation of the graph core.
+
+## 4. M1: Dependency Graph Core
+
+### Objective
+
+Implement a deterministic graph engine capable of representing block relationships and cross-chain dependencies.
+
+### Deliverables
+
+- Typed graph domain structures.
+- Block vertex representation.
+- Parent-child dependency edges.
+- Cross-chain dependency edges.
+- Graph construction and validation.
+- Dependency traversal.
+- Descendant identification.
+- Strongly connected component detection.
+- Synthetic test fixtures.
+
+### Acceptance Criteria
+
+- [ ] Graph vertices have stable, explicit identifiers.
+- [ ] Duplicate vertices are handled deterministically.
+- [ ] Duplicate edges are handled deterministically.
+- [ ] Parent-child relationships are represented correctly.
+- [ ] Cross-chain dependencies preserve their evidence references.
+- [ ] Missing vertices are detected and reported.
+- [ ] Dependency traversal returns deterministic results.
+- [ ] Strongly connected components are detected correctly.
+- [ ] Cycles do not cause uncontrolled recursion.
+- [ ] Identical input graphs produce identical outputs.
+- [ ] Unit tests cover normal, boundary, and malformed graph cases.
+
+### Required Test Scenarios
+
+- Linear dependency chain.
+- Multiple dependent chains.
+- Branching dependency graph.
+- Missing dependency vertex.
+- Duplicate dependency edge.
+- Cyclic dependency graph.
+- Disconnected graph components.
+- Large synthetic graph.
+
+### Exit Condition
+
+The graph engine passes its automated test suite and produces deterministic dependency-analysis results.
+
+## 5. M2: Evidence Collection and Validation
+
+### Objective
+
+Collect and validate observable block and message evidence from configured OP Stack RPC endpoints.
+
+### Deliverables
+
+- RPC endpoint configuration.
+- Chain identification.
+- Block header observation.
+- Relevant log observation.
+- Message identifier representation.
+- Source log matching.
+- Payload consistency checks.
+- Observation provenance.
+- Endpoint availability and disagreement reporting.
+
+### Acceptance Criteria
+
+- [ ] RPC endpoints are explicitly configured.
+- [ ] Chain identity is checked before accepting observations.
+- [ ] Block number and block hash are preserved.
+- [ ] Parent hash and timestamp are preserved.
+- [ ] Log index and transaction hash are preserved where available.
+- [ ] Message identifiers are represented according to the applicable OP Stack specification.
+- [ ] Source message evidence is matched against the relevant source log.
+- [ ] Payload comparison follows the applicable serialization rules.
+- [ ] Missing evidence produces UNKNOWN or INCONCLUSIVE.
+- [ ] Conflicting endpoint observations remain distinguishable.
+- [ ] RPC errors and timeouts are explicitly recorded.
+- [ ] No RPC observation is automatically treated as protocol truth.
+- [ ] Automated tests cover malformed, missing, and conflicting evidence.
+
+### Specification Requirement
+
+Message validation must follow the applicable OP Stack interoperability specifications and the relevant network configuration.
+
+Protocol constants, expiry behavior, identifier fields, and message semantics must not be assumed without specification verification.
+
+### Exit Condition
+
+The evidence collection layer produces traceable observations and conservative validation results under tested conditions.
+
+## 6. M3: Reorganization Impact Analysis
+
+### Objective
+
+Identify graph dependencies that may be affected by a hypothetical source-block reorganization.
+
+### Deliverables
+
+- Affected block identification.
+- Downstream dependency traversal.
+- Affected-chain calculation.
+- Impact classification.
+- Incomplete graph detection.
+- Deterministic impact reports.
+
+### Acceptance Criteria
+
+- [ ] A source block can be identified unambiguously.
+- [ ] All reachable dependent vertices are identified.
+- [ ] Affected chains are calculated correctly.
+- [ ] Dependency cycles are handled safely.
+- [ ] Missing graph information is reported.
+- [ ] Incomplete impact analysis is never presented as complete.
+- [ ] Every impact result references its underlying graph evidence.
+- [ ] Identical graph inputs produce identical impact reports.
+- [ ] Tests cover branching, cyclic, disconnected, and incomplete graphs.
+
+### Important Limitation
+
+An impact report describes potential analytical consequences of a hypothetical reorganization.
+
+It does not predict that a reorganization will occur or independently establish protocol consequences.
+
+### Exit Condition
+
+Reorganization impact calculations pass deterministic tests and clearly expose uncertainty and incomplete evidence.
+
+## 7. M4: Safety Analysis and Incident Intelligence
+
+### Objective
+
+Evaluate observable dependency relationships against explicitly defined safety views and produce explainable incident reports.
+
+### Deliverables
+
+- Safety-view model.
+- Specification-aligned safety interpretation.
+- Conservative safety resolution.
+- Dependency safety evaluation.
+- Incident classification.
+- Evidence-backed reports.
+- Unknown and inconclusive state handling.
+
+### Acceptance Criteria
+
+- [ ] Safety terminology is aligned with the applicable OP Stack specifications.
+- [ ] Observed safety information is separated from derived analytical conclusions.
+- [ ] Safety evaluation accounts for relevant dependencies.
+- [ ] Missing safety information produces an explicit unknown result.
+- [ ] Conflicting evidence is not silently discarded.
+- [ ] Endpoint agreement is not treated as proof of canonicality.
+- [ ] Protocol finality is not independently claimed.
+- [ ] Incident classifications include supporting evidence.
+- [ ] Every report records relevant assumptions and limitations.
+- [ ] Tests cover safe, unsafe, conflicting, and incomplete scenarios.
+
+### Exit Condition
+
+Safety analysis produces explainable, evidence-backed results without exceeding the system's defined protocol boundaries.
+
+## 8. M5: Validation and Benchmarking
+
+### Objective
+
+Evaluate correctness, scalability, performance, and reproducibility in controlled environments.
+
+### Deliverables
+
+- Controlled test-environment configuration.
+- Integration test suite.
+- Deterministic replay suite.
+- Benchmark datasets.
+- Performance measurements.
+- Documented test methodology.
+- Known limitations and failure analysis.
+
+### Acceptance Criteria
+
+- [ ] Integration tests run against a controlled environment.
+- [ ] Test inputs and environment configuration are documented.
+- [ ] Deterministic replay produces identical results for identical recorded inputs.
+- [ ] Graph construction throughput is measured.
+- [ ] Dependency traversal latency is measured.
+- [ ] Reorganization impact analysis performance is measured.
+- [ ] Memory consumption is measured.
+- [ ] Endpoint disagreement scenarios are tested.
+- [ ] Evidence completeness is evaluated.
+- [ ] False-positive and false-negative behavior is assessed against defined test cases.
+- [ ] Benchmark results are reproducible.
+- [ ] Performance claims include methodology and test conditions.
+- [ ] Known limitations are published.
+
+### Exit Condition
+
+The project has reproducible validation results and documented evidence supporting its published correctness and performance claims.
+
+## 9. Cross-Milestone Quality Gates
+
+The following requirements apply to every milestone.
+
+### Evidence Integrity
+
+- Every observation must retain provenance.
+- Derived results must reference their inputs.
+- Conflicting observations must remain distinguishable.
+- Missing evidence must never be silently replaced by assumptions.
+
+### Determinism
+
+- Identical recorded inputs must produce identical analytical outputs.
+- Ordering and serialization must be deterministic where required.
+- Replay results must be reproducible.
+
+### Security
+
+- No private keys are required.
+- No transaction signing is permitted.
+- No transaction submission is permitted.
+- RPC access remains read-only.
+- External input must be validated.
+
+### Specification Alignment
+
+- Protocol-sensitive behavior must be checked against the relevant OP Stack specifications.
+- Specification versions and assumptions must be documented.
+- Changes in specifications must trigger an appropriate review.
+
+### Testing
+
+- Tests must be executable and repeatable.
+- Failed tests must not be presented as successful.
+- Test coverage must include negative and incomplete-evidence cases.
+- Unverified functionality must remain explicitly marked.
+
+## 10. Performance Measurement Framework
+
+The project will measure performance using reproducible workloads.
+
+Initial metrics include:
+
+| Metric | Measurement |
+|---|---|
+| Graph construction throughput | Vertices and edges processed per second |
+| Dependency traversal latency | Time required to calculate reachable dependencies |
+| Reorganization analysis latency | Time required to calculate an impact set |
+| Memory consumption | Peak memory under defined workloads |
+| Evidence ingestion throughput | Observations processed per second |
+| Detection latency | Time between available evidence and reported detection |
+| Replay consistency | Identical output across repeated runs |
+| Endpoint disagreement | Frequency and classification of conflicting observations |
+
+No target value is considered achieved until supported by actual measurements.
+
+Benchmark results must include hardware, software versions, dataset size, workload characteristics, and test methodology.
+
+## 11. Release Readiness
+
+A release candidate must satisfy all applicable requirements:
+
+- [ ] All included features have automated tests.
+- [ ] Tests have been executed successfully.
+- [ ] Security boundaries have been reviewed.
+- [ ] Specification-sensitive behavior has been reviewed.
+- [ ] Known limitations are documented.
+- [ ] No unsupported protocol-validity or finality claims are made.
+- [ ] Installation and execution instructions are reproducible.
+- [ ] Release notes accurately describe implemented functionality.
+
+A release must not imply production readiness unless that status is supported by a separate and documented validation process.
+
+## 12. Change Management
+
+Changes to architecture, domain semantics, safety interpretation, or protocol assumptions must include:
+
+- Description of the change.
+- Reason for the change.
+- Affected milestones.
+- Relevant specification references.
+- Test impact.
+- Compatibility considerations.
+- Updated documentation where necessary.
+
+Acceptance criteria may evolve, but changes must remain explicit and reviewable.
+
+## 13. Current Project Status
+
+All milestones begin as PLANNED or IN_PROGRESS until their acceptance criteria have been verified.
+
+Documentation completion does not imply implementation completion.
+
+The initial development priority is:
+
+1. Complete architecture and threat-model review.
+2. Validate protocol-sensitive assumptions.
+3. Implement the dependency graph core.
+4. Establish deterministic synthetic tests.
+5. Proceed to evidence collection only after the graph foundation is verified.
+
+---
+
+End of Milestones and Acceptance Criteria.
