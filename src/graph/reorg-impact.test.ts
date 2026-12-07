@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+
+import type {
+  BlockNode,
+  BlockRef,
+  DependencyEdge,
+} from "../domain/types.js";
+
+import { DependencyGraph } from "./dependency-graph.js";
+import { analyzeReorgImpact } from "./reorg-impact.js";
+
+function hash(value: number): `0x${string}` {
+  return `0x${value.toString(16).padStart(64, "0")}`;
+}
+
+function block(
+  chainId: string,
+  blockNumber: bigint,
+  hashValue: number,
+  parentHashValue: number,
+): BlockNode {
+  return {
+    chainId,
+    blockNumber,
+    blockHash: hash(hashValue),
+    parentHash: hash(parentHashValue),
+    timestamp: Number(blockNumber),
+  };
+}
+
+function dependency(
+  source: BlockRef,
+  dependent: BlockRef,
+  logIndex: number,
+): DependencyEdge {
+  return {
+    source,
+    dependent,
+    messageIdentifier: {
+      origin: "0x1111111111111111111111111111111111111111",
+      blockNumber: source.blockNumber,
+      logIndex,
+      timestamp: Number(source.blockNumber),
+      chainId: source.chainId,
+    },
+    origin: "MESSAGE_RELAY",
+    evidenceStatus: "CONFIRMED",
+  };
+}
+
+describe("analyzeReorgImpact", () => {
+  it("includes descendants and cross-chain dependents", () => {
+    const graph = new DependencyGraph();
+
+    const a1 = block("10", 1n, 1, 0);
+    const a2 = block("10", 2n, 2, 1);
+    const b1 = block("20", 1n, 3, 0);
+    const b2 = block("20", 2n, 4, 3);
+    const c1 = block("30", 1n, 5, 0);
+    const isolated = block("40", 1n, 6, 0);
+
+    for (const item of [a1, a2, b1, b2, c1, isolated]) {
+      graph.addBlock(item);
+    }
+
+    graph.addDependency(dependency(a2, b1, 0));
+    graph.addDependency(dependency(b1, c1, 1));
+
+    const result = analyzeReorgImpact(graph, [a1]);
+
+    expect(result.impactedBlockCount).toBe(5);
+    expect(result.impactedDependencyCount).toBe(2);
+
+    expect(result.impactedBlocks).toContainEqual(a1);
+    expect(result.impactedBlocks).toContainEqual(a2);
+    expect(result.impactedBlocks).toContainEqual(b1);
+    expect(result.impactedBlocks).toContainEqual(b2);
+    expect(result.impactedBlocks).toContainEqual(c1);
+
+    expect(result.impactedBlocks).not.toContainEqual(isolated);
+  });
+
+  it("returns empty results when no blocks are supplied", () => {
+    const graph = new DependencyGraph();
+
+    const result = analyzeReorgImpact(graph, []);
+
+    expect(result.impactedBlocks).toEqual([]);
+    expect(result.impactedDependencies).toEqual([]);
+    expect(result.impactedBlockCount).toBe(0);
+    expect(result.impactedDependencyCount).toBe(0);
+  });
+
+  it("includes dependencies touching impacted blocks", () => {
+    const graph = new DependencyGraph();
+
+    const source = block("10", 1n, 1, 0);
+    const impacted = block("20", 1n, 2, 0);
+    const unrelated = block("30", 1n, 3, 0);
+
+    graph.addBlock(source);
+    graph.addBlock(impacted);
+    graph.addBlock(unrelated);
+
+    graph.addDependency(dependency(source, impacted, 0));
+
+    const result = analyzeReorgImpact(graph, [impacted]);
+
+    expect(result.impactedBlockCount).toBe(1);
+    expect(result.impactedDependencyCount).toBe(1);
+  });
+});
