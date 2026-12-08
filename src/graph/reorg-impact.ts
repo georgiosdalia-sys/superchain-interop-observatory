@@ -1,6 +1,8 @@
+
 import type {
   BlockRef,
   DependencyEdge,
+  BlockNode,
 } from "../domain/types.js";
 
 import {
@@ -9,29 +11,32 @@ import {
 } from "./dependency-graph.js";
 
 export interface ReorgImpactResult {
-  /** Blocks affected directly or through dependency propagation. */
+  /** Blocks affected directly or through confirmed dependency propagation. */
   impactedBlocks: BlockRef[];
 
-  /** Dependencies with at least one affected endpoint. */
+  /** All observed dependencies touching an impacted block. */
   impactedDependencies: DependencyEdge[];
 
-  /** Number of blocks affected. */
-  impactedBlockCount: number;
+  /** Impacted dependencies with CONFIRMED evidence. */
+  confirmedDependencies: DependencyEdge[];
 
-  /** Number of dependencies affected. */
+  /** Impacted dependencies without CONFIRMED evidence. */
+  uncertainDependencies: DependencyEdge[];
+
+  impactedBlockCount: number;
   impactedDependencyCount: number;
 }
 
 /**
- * Analyzes the potential impact of a reorg.
+ * Analyzes potential reorg impact within the observed graph.
  *
- * Starting from the supplied block references, the analysis:
- * 1. Includes known descendants on the same chain.
- * 2. Follows outgoing cross-chain dependencies.
- * 3. Repeats the process for newly affected blocks.
+ * Same-chain descendants are included using known parent links.
+ * Cross-chain propagation follows only dependencies with CONFIRMED
+ * evidence. Other dependencies are reported as uncertain and are
+ * never silently treated as confirmed.
  *
- * This is an analytical impact assessment only.
- * It does not establish protocol safety, canonicality or finality.
+ * This analysis does not establish protocol safety, canonicality,
+ * validity or finality. Results are limited to the supplied graph.
  */
 export function analyzeReorgImpact(
   graph: DependencyGraph,
@@ -41,6 +46,42 @@ export function analyzeReorgImpact(
 
   const impacted = new Map<string, BlockRef>();
   const queue: BlockRef[] = [];
+
+  const childrenByParent = new Map<string, BlockNode[]>();
+  const outgoingBySource = new Map<string, DependencyEdge[]>();
+
+  function parentKey(chainId: string, parentHash: string): string {
+    return `${chainId}:${parentHash.toLowerCase()}`;
+  }
+
+  function addToIndex<T>(
+    index: Map<string, T[]>,
+    key: string,
+    value: T,
+  ): void {
+    const values = index.get(key);
+    if (values === undefined) {
+      index.set(key, [value]);
+    } else {
+      values.push(value);
+    }
+  }
+
+  for (const block of snapshot.blocks) {
+    addToIndex(
+      childrenByParent,
+      parentKey(block.chainId, block.parentHash),
+      block,
+    );
+  }
+
+  for (const edge of snapshot.dependencies) {
+    addToIndex(
+      outgoingBySource,
+      getBlockKey(edge.source),
+      edge,
+    );
+  }
 
   function addImpactedBlock(block: BlockRef): void {
     const key = getBlockKey(block);
@@ -61,27 +102,25 @@ export function analyzeReorgImpact(
 
   while (queueIndex < queue.length) {
     const current = queue[queueIndex];
-if (current === undefined) {
-  throw new Error("Reorg impact queue invariant violated");
-}
-    queueIndex += 1;
 
-    const currentKey = getBlockKey(current);
-
-    // Include known descendants on the same chain.
-    for (const candidate of snapshot.blocks) {
-      if (
-        candidate.chainId === current.chainId &&
-        candidate.parentHash.toLowerCase() ===
-          current.blockHash.toLowerCase()
-      ) {
-        addImpactedBlock(candidate);
-      }
+    if (current === undefined) {
+      throw new Error("Reorg impact queue invariant violated");
     }
 
-    // Propagate impact through outgoing cross-chain dependencies.
-    for (const edge of snapshot.dependencies) {
-      if (getBlockKey(edge.source) === currentKey) {
+    queueIndex += 1;
+
+    const descendants = childrenByParent.get(
+      parentKey(current.chainId, current.blockHash),
+    ) ?? [];
+
+    for (const descendant of descendants) {
+      addImpactedBlock(descendant);
+    }
+
+    const outgoing = outgoingBySource.get(getBlockKey(current)) ?? [];
+
+    for (const edge of outgoing) {
+      if (edge.evidenceStatus === "CONFIRMED") {
         addImpactedBlock(edge.dependent);
       }
     }
@@ -89,11 +128,18 @@ if (current === undefined) {
 
   const impactedKeys = new Set(impacted.keys());
 
-  // Include dependencies touching any impacted block.
   const impactedDependencies = snapshot.dependencies.filter(
     (edge) =>
       impactedKeys.has(getBlockKey(edge.source)) ||
       impactedKeys.has(getBlockKey(edge.dependent)),
+  );
+
+  const confirmedDependencies = impactedDependencies.filter(
+    (edge) => edge.evidenceStatus === "CONFIRMED",
+  );
+
+  const uncertainDependencies = impactedDependencies.filter(
+    (edge) => edge.evidenceStatus !== "CONFIRMED",
   );
 
   const impactedBlocks = [...impacted.values()];
@@ -101,6 +147,8 @@ if (current === undefined) {
   return {
     impactedBlocks,
     impactedDependencies,
+    confirmedDependencies,
+    uncertainDependencies,
     impactedBlockCount: impactedBlocks.length,
     impactedDependencyCount: impactedDependencies.length,
   };
