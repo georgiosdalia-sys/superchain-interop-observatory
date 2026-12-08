@@ -61,6 +61,9 @@ export function analyzeReorgImpact(
 
   while (queueIndex < queue.length) {
     const current = queue[queueIndex];
+if (current === undefined) {
+  throw new Error("Reorg impact queue invariant violated");
+}
     queueIndex += 1;
 
     const currentKey = getBlockKey(current);
