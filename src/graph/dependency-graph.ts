@@ -24,9 +24,11 @@ export function getDependencyKey(edge: DependencyEdge): string {
   return [
     getBlockKey(edge.source),
     getBlockKey(edge.dependent),
+    edge.messageIdentifier.origin.toLowerCase(),
     edge.messageIdentifier.chainId,
     edge.messageIdentifier.blockNumber.toString(),
     edge.messageIdentifier.logIndex.toString(),
+    edge.messageIdentifier.timestamp.toString(),
   ].join("|");
 }
 
