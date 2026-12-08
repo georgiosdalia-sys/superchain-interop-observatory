@@ -120,4 +120,16 @@ describe("DependencyGraph immutability", () => {
     expect(stored?.dependent.blockHash).toBe(hash(2));
     expect(stored?.messageIdentifier.timestamp).toBe(1);
   });
-});
+  it("reports dependency endpoints missing from the graph", () => {
+    const graph = new DependencyGraph();
+
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    graph.addDependency(dependency(source, dependent));
+
+    expect(graph.getMissingDependencyBlocks()).toEqual([
+      source,
+      dependent,
+    ]);
+  });});
