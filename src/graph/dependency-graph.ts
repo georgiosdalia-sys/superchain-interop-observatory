@@ -113,7 +113,29 @@ export class DependencyGraph {
       .filter((edge) => getBlockKey(edge.dependent) === key)
       .map(cloneDependency);
   }
+  /**
+   * Returns unique dependency endpoint blocks that are not present
+   * in the graph, in deterministic first-seen order.
+   */
+  getMissingDependencyBlocks(): BlockRef[] {
+    const missing = new Map<string, BlockRef>();
 
+    for (const edge of this.dependencies.values()) {
+      const sourceKey = getBlockKey(edge.source);
+
+      if (!this.blocks.has(sourceKey)) {
+        missing.set(sourceKey, { ...edge.source });
+      }
+
+      const dependentKey = getBlockKey(edge.dependent);
+
+      if (!this.blocks.has(dependentKey)) {
+        missing.set(dependentKey, { ...edge.dependent });
+      }
+    }
+
+    return [...missing.values()];
+  }
   /**
    * Returns a snapshot of the current graph.
    */
