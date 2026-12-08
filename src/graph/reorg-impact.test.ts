@@ -109,4 +109,44 @@ describe("analyzeReorgImpact", () => {
     expect(result.impactedBlockCount).toBe(1);
     expect(result.impactedDependencyCount).toBe(1);
   });
+
+  it("does not propagate through UNKNOWN dependencies", () => {
+    const graph = new DependencyGraph();
+
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    const edge = dependency(source, dependent, 0);
+    edge.evidenceStatus = "UNKNOWN";
+
+    graph.addDependency(edge);
+
+    const result = analyzeReorgImpact(graph, [source]);
+
+    expect(result.impactedBlocks).toEqual([source]);
+    expect(result.impactedBlockCount).toBe(1);
+    expect(result.confirmedDependencies).toEqual([]);
+    expect(result.uncertainDependencies).toHaveLength(1);
+    expect(result.uncertainDependencies[0]?.evidenceStatus).toBe("UNKNOWN");
+  });
+
+  it("does not propagate through CONFLICTING dependencies", () => {
+    const graph = new DependencyGraph();
+
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    const edge = dependency(source, dependent, 0);
+    edge.evidenceStatus = "CONFLICTING";
+
+    graph.addDependency(edge);
+
+    const result = analyzeReorgImpact(graph, [source]);
+
+    expect(result.impactedBlocks).toEqual([source]);
+    expect(result.impactedBlockCount).toBe(1);
+    expect(result.confirmedDependencies).toEqual([]);
+    expect(result.uncertainDependencies).toHaveLength(1);
+    expect(result.uncertainDependencies[0]?.evidenceStatus).toBe("CONFLICTING");
+  });
 });
