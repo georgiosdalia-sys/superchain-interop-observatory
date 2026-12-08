@@ -1,3 +1,4 @@
+
 import type {
   BlockNode,
   BlockRef,
@@ -32,6 +33,19 @@ export function getDependencyKey(edge: DependencyEdge): string {
   ].join("|");
 }
 
+function cloneBlock(block: BlockNode): BlockNode {
+  return { ...block };
+}
+
+function cloneDependency(edge: DependencyEdge): DependencyEdge {
+  return {
+    ...edge,
+    source: { ...edge.source },
+    dependent: { ...edge.dependent },
+    messageIdentifier: { ...edge.messageIdentifier },
+  };
+}
+
 /**
  * In-memory dependency graph.
  *
@@ -46,35 +60,36 @@ export class DependencyGraph {
    * Adds or replaces an observed block.
    */
   addBlock(block: BlockNode): void {
-    this.blocks.set(getBlockKey(block), block);
+    this.blocks.set(getBlockKey(block), cloneBlock(block));
   }
 
   /**
    * Adds or replaces an observed dependency.
    */
   addDependency(edge: DependencyEdge): void {
-    this.dependencies.set(getDependencyKey(edge), edge);
+    this.dependencies.set(getDependencyKey(edge), cloneDependency(edge));
   }
 
   /**
    * Returns a block by its reference.
    */
   getBlock(ref: BlockRef): BlockNode | undefined {
-    return this.blocks.get(getBlockKey(ref));
+    const block = this.blocks.get(getBlockKey(ref));
+    return block === undefined ? undefined : cloneBlock(block);
   }
 
   /**
    * Returns all stored blocks.
    */
   getBlocks(): BlockNode[] {
-    return [...this.blocks.values()];
+    return [...this.blocks.values()].map(cloneBlock);
   }
 
   /**
    * Returns all stored dependency edges.
    */
   getDependencies(): DependencyEdge[] {
-    return [...this.dependencies.values()];
+    return [...this.dependencies.values()].map(cloneDependency);
   }
 
   /**
@@ -83,9 +98,9 @@ export class DependencyGraph {
   getOutgoingDependencies(ref: BlockRef): DependencyEdge[] {
     const key = getBlockKey(ref);
 
-    return this.getDependencies().filter(
-      (edge) => getBlockKey(edge.source) === key,
-    );
+    return [...this.dependencies.values()]
+      .filter((edge) => getBlockKey(edge.source) === key)
+      .map(cloneDependency);
   }
 
   /**
@@ -94,9 +109,9 @@ export class DependencyGraph {
   getIncomingDependencies(ref: BlockRef): DependencyEdge[] {
     const key = getBlockKey(ref);
 
-    return this.getDependencies().filter(
-      (edge) => getBlockKey(edge.dependent) === key,
-    );
+    return [...this.dependencies.values()]
+      .filter((edge) => getBlockKey(edge.dependent) === key)
+      .map(cloneDependency);
   }
 
   /**
