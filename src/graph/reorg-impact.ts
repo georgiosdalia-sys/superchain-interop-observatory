@@ -1,4 +1,3 @@
-
 import type {
   BlockRef,
   DependencyEdge,
@@ -8,10 +7,19 @@ import type {
 import {
   DependencyGraph,
   getBlockKey,
+  type MissingParentReference,
 } from "./dependency-graph.js";
 
+export type ReorgAnalysisStatus = "COMPLETE" | "INCOMPLETE";
+
+export type ReorgUncertaintyReason =
+  | "UNREGISTERED_REORGED_BLOCK"
+  | "MISSING_DEPENDENCY_BLOCK"
+  | "MISSING_PARENT_REFERENCE"
+  | "UNCERTAIN_DEPENDENCY_EVIDENCE";
+
 export interface ReorgImpactResult {
-  /** Blocks affected directly or through confirmed dependency propagation. */
+  /** Blocks affected directly or through confirmed propagation. */
   impactedBlocks: BlockRef[];
 
   /** All observed dependencies touching an impacted block. */
@@ -23,6 +31,21 @@ export interface ReorgImpactResult {
   /** Impacted dependencies without CONFIRMED evidence. */
   uncertainDependencies: DependencyEdge[];
 
+  /** Reorg input blocks not registered in the graph. */
+  unregisteredReorgedBlocks: BlockRef[];
+
+  /** Missing dependency endpoints relevant to impacted dependencies. */
+  missingDependencyBlocks: BlockRef[];
+
+  /** Missing parent references for impacted blocks. */
+  missingParentReferences: MissingParentReference[];
+
+  /** Explicit reasons why the analysis may be incomplete. */
+  uncertaintyReasons: ReorgUncertaintyReason[];
+
+  /** Completeness of the supplied graph evidence for this analysis. */
+  analysisStatus: ReorgAnalysisStatus;
+
   impactedBlockCount: number;
   impactedDependencyCount: number;
 }
@@ -32,8 +55,9 @@ export interface ReorgImpactResult {
  *
  * Same-chain descendants are included using known parent links.
  * Cross-chain propagation follows only dependencies with CONFIRMED
- * evidence. Other dependencies are reported as uncertain and are
- * never silently treated as confirmed.
+ * evidence. Other dependencies are reported as uncertain.
+ *
+ * Missing graph evidence is surfaced explicitly.
  *
  * This analysis does not establish protocol safety, canonicality,
  * validity or finality. Results are limited to the supplied graph.
@@ -50,6 +74,10 @@ export function analyzeReorgImpact(
   const childrenByParent = new Map<string, BlockNode[]>();
   const outgoingBySource = new Map<string, DependencyEdge[]>();
 
+  const registeredBlockKeys = new Set(
+    snapshot.blocks.map((block) => getBlockKey(block)),
+  );
+
   function parentKey(chainId: string, parentHash: string): string {
     return `${chainId}:${parentHash.toLowerCase()}`;
   }
@@ -60,6 +88,7 @@ export function analyzeReorgImpact(
     value: T,
   ): void {
     const values = index.get(key);
+
     if (values === undefined) {
       index.set(key, [value]);
     } else {
@@ -86,11 +115,9 @@ export function analyzeReorgImpact(
   function addImpactedBlock(block: BlockRef): void {
     const key = getBlockKey(block);
 
-    if (impacted.has(key)) {
-      return;
-    }
+    if (impacted.has(key)) return;
 
-    impacted.set(key, block);
+    impacted.set(key, { ...block });
     queue.push(block);
   }
 
@@ -109,15 +136,17 @@ export function analyzeReorgImpact(
 
     queueIndex += 1;
 
-    const descendants = childrenByParent.get(
-      parentKey(current.chainId, current.blockHash),
-    ) ?? [];
+    const descendants =
+      childrenByParent.get(
+        parentKey(current.chainId, current.blockHash),
+      ) ?? [];
 
     for (const descendant of descendants) {
       addImpactedBlock(descendant);
     }
 
-    const outgoing = outgoingBySource.get(getBlockKey(current)) ?? [];
+    const outgoing =
+      outgoingBySource.get(getBlockKey(current)) ?? [];
 
     for (const edge of outgoing) {
       if (edge.evidenceStatus === "CONFIRMED") {
@@ -142,13 +171,71 @@ export function analyzeReorgImpact(
     (edge) => edge.evidenceStatus !== "CONFIRMED",
   );
 
+  const unregisteredReorgedBlocks = reorgedBlocks
+    .filter((block) => !registeredBlockKeys.has(getBlockKey(block)))
+    .map((block) => ({ ...block }));
+
+  const impactedDependencyKeys = new Set(
+    impactedDependencies.map((edge) => [
+      getBlockKey(edge.source),
+      getBlockKey(edge.dependent),
+    ]).flat(),
+  );
+
+  const missingDependencyBlocks = graph
+    .getMissingDependencyBlocks()
+    .filter((block) => impactedDependencyKeys.has(getBlockKey(block)));
+
+  const missingParentReferences = graph
+    .getMissingParentReferences()
+    .filter((reference) =>
+      impactedKeys.has(getBlockKey(reference.child)),
+    );
+
+  const uncertaintyReasons = new Set<ReorgUncertaintyReason>();
+
+  if (unregisteredReorgedBlocks.length > 0) {
+    uncertaintyReasons.add("UNREGISTERED_REORGED_BLOCK");
+  }
+
+  if (missingDependencyBlocks.length > 0) {
+    uncertaintyReasons.add("MISSING_DEPENDENCY_BLOCK");
+  }
+
+  if (missingParentReferences.length > 0) {
+    uncertaintyReasons.add("MISSING_PARENT_REFERENCE");
+  }
+
+  if (uncertainDependencies.length > 0) {
+    uncertaintyReasons.add("UNCERTAIN_DEPENDENCY_EVIDENCE");
+  }
+
   const impactedBlocks = [...impacted.values()];
+
+  const uncertaintyReasonOrder: ReorgUncertaintyReason[] = [
+    "UNREGISTERED_REORGED_BLOCK",
+    "MISSING_DEPENDENCY_BLOCK",
+    "MISSING_PARENT_REFERENCE",
+    "UNCERTAIN_DEPENDENCY_EVIDENCE",
+  ];
+
+  const orderedUncertaintyReasons = uncertaintyReasonOrder.filter(
+    (reason) => uncertaintyReasons.has(reason),
+  );
 
   return {
     impactedBlocks,
     impactedDependencies,
     confirmedDependencies,
     uncertainDependencies,
+    unregisteredReorgedBlocks,
+    missingDependencyBlocks,
+    missingParentReferences,
+    uncertaintyReasons: orderedUncertaintyReasons,
+    analysisStatus:
+      orderedUncertaintyReasons.length === 0
+        ? "COMPLETE"
+        : "INCOMPLETE",
     impactedBlockCount: impactedBlocks.length,
     impactedDependencyCount: impactedDependencies.length,
   };
