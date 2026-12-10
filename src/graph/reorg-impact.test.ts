@@ -149,4 +149,88 @@ describe("analyzeReorgImpact", () => {
     expect(result.uncertainDependencies).toHaveLength(1);
     expect(result.uncertainDependencies[0]?.evidenceStatus).toBe("CONFLICTING");
   });
+});describe("reorg impact evidence completeness", () => {
+  it("reports COMPLETE when all relevant evidence is present", () => {
+    const graph = new DependencyGraph();
+    const root = block("10", 1n, 1, 0);
+    const child = block("10", 2n, 2, 1);
+
+    graph.addBlock(root);
+    graph.addBlock(child);
+
+    const result = analyzeReorgImpact(graph, [root]);
+
+    expect(result.analysisStatus).toBe("COMPLETE");
+    expect(result.uncertaintyReasons).toEqual([]);
+    expect(result.unregisteredReorgedBlocks).toEqual([]);
+    expect(result.missingDependencyBlocks).toEqual([]);
+    expect(result.missingParentReferences).toEqual([]);
+  });
+
+  it("reports an unregistered reorged block", () => {
+    const graph = new DependencyGraph();
+    const unknown = block("10", 1n, 1, 0);
+
+    const result = analyzeReorgImpact(graph, [unknown]);
+
+    expect(result.analysisStatus).toBe("INCOMPLETE");
+    expect(result.unregisteredReorgedBlocks).toEqual([unknown]);
+    expect(result.uncertaintyReasons).toContain(
+      "UNREGISTERED_REORGED_BLOCK",
+    );
+  });
+
+  it("reports missing dependency endpoints", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    graph.addDependency(dependency(source, dependent, 0));
+
+    const result = analyzeReorgImpact(graph, [source]);
+
+    expect(result.analysisStatus).toBe("INCOMPLETE");
+    expect(result.missingDependencyBlocks).toContainEqual(source);
+    expect(result.missingDependencyBlocks).toContainEqual(dependent);
+    expect(result.uncertaintyReasons).toContain(
+      "MISSING_DEPENDENCY_BLOCK",
+    );
+  });
+
+  it("reports a missing parent reference for an impacted child", () => {
+    const graph = new DependencyGraph();
+    const child = block("10", 2n, 2, 99);
+
+    graph.addBlock(child);
+
+    const result = analyzeReorgImpact(graph, [child]);
+
+    expect(result.analysisStatus).toBe("INCOMPLETE");
+    expect(result.missingParentReferences).toHaveLength(1);
+    expect(result.missingParentReferences[0]?.parentHash).toBe(hash(99));
+    expect(result.uncertaintyReasons).toContain(
+      "MISSING_PARENT_REFERENCE",
+    );
+  });
+
+  it("marks uncertain dependency evidence as incomplete", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+
+    const edge = dependency(source, dependent, 0);
+    edge.evidenceStatus = "INCOMPLETE";
+    graph.addDependency(edge);
+
+    const result = analyzeReorgImpact(graph, [source]);
+
+    expect(result.analysisStatus).toBe("INCOMPLETE");
+    expect(result.uncertainDependencies).toHaveLength(1);
+    expect(result.uncertaintyReasons).toContain(
+      "UNCERTAIN_DEPENDENCY_EVIDENCE",
+    );
+  });
 });
