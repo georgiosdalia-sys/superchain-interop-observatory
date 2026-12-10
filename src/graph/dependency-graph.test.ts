@@ -132,4 +132,22 @@ describe("DependencyGraph immutability", () => {
       source,
       dependent,
     ]);
-  });});
+  });});  it("preserves dependency observations with different evidence statuses", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+
+    const confirmed = dependency(source, dependent);
+    const conflicting = {
+      ...dependency(source, dependent),
+      evidenceStatus: "CONFLICTING" as const,
+    };
+
+    graph.addDependency(confirmed);
+    graph.addDependency(conflicting);
+
+    expect(graph.getDependencies()).toHaveLength(2);
+    expect(
+      graph.getDependencies().map((edge) => edge.evidenceStatus).sort(),
+    ).toEqual(["CONFIRMED", "CONFLICTING"]);
+  });
