@@ -19,49 +19,38 @@ export type ReorgUncertaintyReason =
   | "UNCERTAIN_DEPENDENCY_EVIDENCE";
 
 export interface ReorgImpactResult {
-  /** Blocks affected directly or through confirmed propagation. */
   impactedBlocks: BlockRef[];
-
-  /** All observed dependencies touching an impacted block. */
   impactedDependencies: DependencyEdge[];
-
-  /** Impacted dependencies with CONFIRMED evidence. */
   confirmedDependencies: DependencyEdge[];
-
-  /** Impacted dependencies without CONFIRMED evidence. */
   uncertainDependencies: DependencyEdge[];
-
-  /** Reorg input blocks not registered in the graph. */
   unregisteredReorgedBlocks: BlockRef[];
-
-  /** Missing dependency endpoints relevant to impacted dependencies. */
   missingDependencyBlocks: BlockRef[];
-
-  /** Missing parent references for impacted blocks. */
   missingParentReferences: MissingParentReference[];
-
-  /** Explicit reasons why the analysis may be incomplete. */
   uncertaintyReasons: ReorgUncertaintyReason[];
-
-  /** Completeness of the supplied graph evidence for this analysis. */
   analysisStatus: ReorgAnalysisStatus;
-
   impactedBlockCount: number;
   impactedDependencyCount: number;
 }
 
-/**
- * Analyzes potential reorg impact within the observed graph.
- *
- * Same-chain descendants are included using known parent links.
- * Cross-chain propagation follows only dependencies with CONFIRMED
- * evidence. Other dependencies are reported as uncertain.
- *
- * Missing graph evidence is surfaced explicitly.
- *
- * This analysis does not establish protocol safety, canonicality,
- * validity or finality. Results are limited to the supplied graph.
- */
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareBlocks(a: BlockRef, b: BlockRef): number {
+  return compareText(getBlockKey(a), getBlockKey(b));
+}
+
+function compareDependencies(
+  a: DependencyEdge,
+  b: DependencyEdge,
+): number {
+  return (
+    compareBlocks(a.source, b.source) ||
+    compareBlocks(a.dependent, b.dependent) ||
+    compareText(a.evidenceStatus, b.evidenceStatus)
+  );
+}
+
 export function analyzeReorgImpact(
   graph: DependencyGraph,
   reorgedBlocks: readonly BlockRef[],
@@ -75,7 +64,7 @@ export function analyzeReorgImpact(
   const outgoingBySource = new Map<string, DependencyEdge[]>();
 
   const registeredBlockKeys = new Set(
-    snapshot.blocks.map((block) => getBlockKey(block)),
+    snapshot.blocks.map(getBlockKey),
   );
 
   function parentKey(chainId: string, parentHash: string): string {
@@ -121,7 +110,7 @@ export function analyzeReorgImpact(
     queue.push(block);
   }
 
-  for (const block of reorgedBlocks) {
+  for (const block of [...reorgedBlocks].sort(compareBlocks)) {
     addImpactedBlock(block);
   }
 
@@ -141,14 +130,14 @@ export function analyzeReorgImpact(
         parentKey(current.chainId, current.blockHash),
       ) ?? [];
 
-    for (const descendant of descendants) {
+    for (const descendant of [...descendants].sort(compareBlocks)) {
       addImpactedBlock(descendant);
     }
 
     const outgoing =
       outgoingBySource.get(getBlockKey(current)) ?? [];
 
-    for (const edge of outgoing) {
+    for (const edge of [...outgoing].sort(compareDependencies)) {
       if (edge.evidenceStatus === "CONFIRMED") {
         addImpactedBlock(edge.dependent);
       }
@@ -157,11 +146,13 @@ export function analyzeReorgImpact(
 
   const impactedKeys = new Set(impacted.keys());
 
-  const impactedDependencies = snapshot.dependencies.filter(
-    (edge) =>
-      impactedKeys.has(getBlockKey(edge.source)) ||
-      impactedKeys.has(getBlockKey(edge.dependent)),
-  );
+  const impactedDependencies = snapshot.dependencies
+    .filter(
+      (edge) =>
+        impactedKeys.has(getBlockKey(edge.source)) ||
+        impactedKeys.has(getBlockKey(edge.dependent)),
+    )
+    .sort(compareDependencies);
 
   const confirmedDependencies = impactedDependencies.filter(
     (edge) => edge.evidenceStatus === "CONFIRMED",
@@ -171,26 +162,33 @@ export function analyzeReorgImpact(
     (edge) => edge.evidenceStatus !== "CONFIRMED",
   );
 
-  const unregisteredReorgedBlocks = reorgedBlocks
-    .filter((block) => !registeredBlockKeys.has(getBlockKey(block)))
-    .map((block) => ({ ...block }));
+  const unregisteredReorgedBlocks = [
+    ...new Map(
+      reorgedBlocks
+        .filter((block) => !registeredBlockKeys.has(getBlockKey(block)))
+        .map((block) => [getBlockKey(block), { ...block }]),
+    ).values(),
+  ].sort(compareBlocks);
 
   const impactedDependencyKeys = new Set(
-    impactedDependencies.map((edge) => [
-      getBlockKey(edge.source),
-      getBlockKey(edge.dependent),
-    ]).flat(),
+    impactedDependencies
+      .flatMap((edge) => [
+        getBlockKey(edge.source),
+        getBlockKey(edge.dependent),
+      ]),
   );
 
   const missingDependencyBlocks = graph
     .getMissingDependencyBlocks()
-    .filter((block) => impactedDependencyKeys.has(getBlockKey(block)));
+    .filter((block) => impactedDependencyKeys.has(getBlockKey(block)))
+    .sort(compareBlocks);
 
   const missingParentReferences = graph
     .getMissingParentReferences()
     .filter((reference) =>
       impactedKeys.has(getBlockKey(reference.child)),
-    );
+    )
+    .sort((a, b) => compareBlocks(a.child, b.child));
 
   const uncertaintyReasons = new Set<ReorgUncertaintyReason>();
 
@@ -210,7 +208,7 @@ export function analyzeReorgImpact(
     uncertaintyReasons.add("UNCERTAIN_DEPENDENCY_EVIDENCE");
   }
 
-  const impactedBlocks = [...impacted.values()];
+  const impactedBlocks = [...impacted.values()].sort(compareBlocks);
 
   const uncertaintyReasonOrder: ReorgUncertaintyReason[] = [
     "UNREGISTERED_REORGED_BLOCK",
