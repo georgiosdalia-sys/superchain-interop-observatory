@@ -158,6 +158,117 @@ describe("DependencyGraph", () => {
     });
   });
 
+  describe("parent-child relationships", () => {
+    it("detects a parent and child on the same chain", () => {
+      const graph = new DependencyGraph();
+      const parent = block("10", 1n, 1);
+      const child = block("10", 2n, 2, 1);
+
+      graph.addBlock(parent);
+      graph.addBlock(child);
+
+      expect(graph.getParentChildRelationships()).toEqual([
+        {
+          parent: {
+            chainId: parent.chainId,
+            blockNumber: parent.blockNumber,
+            blockHash: parent.blockHash,
+          },
+          child: {
+            chainId: child.chainId,
+            blockNumber: child.blockNumber,
+            blockHash: child.blockHash,
+          },
+        },
+      ]);
+    });
+
+    it("does not match parent hashes across different chains", () => {
+      const graph = new DependencyGraph();
+      const parent = block("10", 1n, 1);
+      const child = block("20", 2n, 2, 1);
+
+      graph.addBlock(parent);
+      graph.addBlock(child);
+
+      expect(graph.getParentChildRelationships()).toHaveLength(0);
+      expect(graph.getMissingParentReferences()).toHaveLength(1);
+    });
+
+    it("reports a missing parent reference", () => {
+      const graph = new DependencyGraph();
+      const child = block("10", 2n, 2, 1);
+
+      graph.addBlock(child);
+
+      expect(graph.getMissingParentReferences()).toEqual([
+        {
+          chainId: "10",
+          parentHash: hash(1),
+          child: {
+            chainId: child.chainId,
+            blockNumber: child.blockNumber,
+            blockHash: child.blockHash,
+          },
+        },
+      ]);
+    });
+
+    it("does not report a zero parent hash as missing", () => {
+      const graph = new DependencyGraph();
+      const genesis = block("10", 0n, 1);
+
+      graph.addBlock(genesis);
+
+      expect(graph.getMissingParentReferences()).toHaveLength(0);
+    });
+
+    it("returns parent-child relationships in deterministic order", () => {
+      const parentA = block("10", 1n, 1);
+      const childA = block("10", 2n, 2, 1);
+      const parentB = block("20", 1n, 3);
+      const childB = block("20", 2n, 4, 3);
+
+      const first = new DependencyGraph();
+      first.addBlock(parentA);
+      first.addBlock(childA);
+      first.addBlock(parentB);
+      first.addBlock(childB);
+
+      const second = new DependencyGraph();
+      second.addBlock(childB);
+      second.addBlock(parentB);
+      second.addBlock(childA);
+      second.addBlock(parentA);
+
+      const firstResult = first.getParentChildRelationships();
+      const secondResult = second.getParentChildRelationships();
+
+      expect(firstResult).toEqual(secondResult);
+      expect(firstResult.map((item) => refKey(item.child))).toEqual(
+        [childA, childB].map(refKey).sort(),
+      );
+    });
+
+    it("includes parent relationships and missing parents in graph stats", () => {
+      const graph = new DependencyGraph();
+      const parent = block("10", 1n, 1);
+      const child = block("10", 2n, 2, 1);
+      const orphan = block("20", 3n, 3, 99);
+
+      graph.addBlock(parent);
+      graph.addBlock(child);
+      graph.addBlock(orphan);
+
+      expect(graph.getStats()).toEqual({
+        blockCount: 3,
+        dependencyCount: 0,
+        parentChildRelationshipCount: 1,
+        missingParentReferenceCount: 1,
+      });
+    });
+  });
+
   describe("strongly connected components", () => {
     it("detects cycles and isolated blocks", () => {
       const graph = new DependencyGraph();
