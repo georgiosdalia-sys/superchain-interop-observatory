@@ -30,6 +30,7 @@ export function getDependencyKey(edge: DependencyEdge): string {
     edge.messageIdentifier.blockNumber.toString(),
     edge.messageIdentifier.logIndex.toString(),
     edge.messageIdentifier.timestamp.toString(),
+    edge.evidenceStatus,
   ].join("|");
 }
 
