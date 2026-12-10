@@ -1,10 +1,23 @@
+
 import type {
+  BlockHash,
   BlockNode,
   BlockRef,
   DependencyEdge,
   DependencyGraphSnapshot,
   EvidenceStatus,
 } from "../domain/types.js";
+
+export interface ParentChildRelationship {
+  parent: BlockRef;
+  child: BlockRef;
+}
+
+export interface MissingParentReference {
+  chainId: string;
+  parentHash: BlockHash;
+  child: BlockRef;
+}
 
 export function getBlockKey(block: BlockRef): string {
   return [
@@ -40,6 +53,10 @@ function cloneDependency(edge: DependencyEdge): DependencyEdge {
   };
 }
 
+function isZeroHash(value: BlockHash): boolean {
+  return /^0x0{64}$/i.test(value);
+}
+
 export class DependencyGraph {
   private readonly blocks = new Map<string, BlockNode>();
   private readonly dependencies = new Map<string, DependencyEdge>();
@@ -67,7 +84,6 @@ export class DependencyGraph {
 
   getOutgoingDependencies(ref: BlockRef): DependencyEdge[] {
     const key = getBlockKey(ref);
-
     return [...this.dependencies.values()]
       .filter((edge) => getBlockKey(edge.source) === key)
       .map(cloneDependency);
@@ -75,7 +91,6 @@ export class DependencyGraph {
 
   getIncomingDependencies(ref: BlockRef): DependencyEdge[] {
     const key = getBlockKey(ref);
-
     return [...this.dependencies.values()]
       .filter((edge) => getBlockKey(edge.dependent) === key)
       .map(cloneDependency);
@@ -86,13 +101,11 @@ export class DependencyGraph {
 
     for (const edge of this.dependencies.values()) {
       const sourceKey = getBlockKey(edge.source);
-
       if (!this.blocks.has(sourceKey)) {
         missing.set(sourceKey, { ...edge.source });
       }
 
       const dependentKey = getBlockKey(edge.dependent);
-
       if (!this.blocks.has(dependentKey)) {
         missing.set(dependentKey, { ...edge.dependent });
       }
@@ -100,6 +113,84 @@ export class DependencyGraph {
 
     return [...missing.values()].sort((a, b) =>
       getBlockKey(a).localeCompare(getBlockKey(b)),
+    );
+  }
+
+  getParentChildRelationships(): ParentChildRelationship[] {
+    const blocksByChainAndHash = new Map<string, BlockNode>();
+
+    for (const block of this.blocks.values()) {
+      blocksByChainAndHash.set(
+        `${block.chainId}:${block.blockHash.toLowerCase()}`,
+        block,
+      );
+    }
+
+    const relationships: ParentChildRelationship[] = [];
+
+    for (const child of this.blocks.values()) {
+      if (isZeroHash(child.parentHash)) continue;
+
+      const parent = blocksByChainAndHash.get(
+        `${child.chainId}:${child.parentHash.toLowerCase()}`,
+      );
+
+      if (parent !== undefined) {
+        relationships.push({
+          parent: {
+            chainId: parent.chainId,
+            blockNumber: parent.blockNumber,
+            blockHash: parent.blockHash,
+          },
+          child: {
+            chainId: child.chainId,
+            blockNumber: child.blockNumber,
+            blockHash: child.blockHash,
+          },
+        });
+      }
+    }
+
+    return relationships.sort((a, b) =>
+      `${getBlockKey(a.parent)}|${getBlockKey(a.child)}`.localeCompare(
+        `${getBlockKey(b.parent)}|${getBlockKey(b.child)}`,
+      ),
+    );
+  }
+
+  getMissingParentReferences(): MissingParentReference[] {
+    const knownParents = new Set<string>();
+
+    for (const block of this.blocks.values()) {
+      knownParents.add(
+        `${block.chainId}:${block.blockHash.toLowerCase()}`,
+      );
+    }
+
+    const missing: MissingParentReference[] = [];
+
+    for (const child of this.blocks.values()) {
+      if (isZeroHash(child.parentHash)) continue;
+
+      const key = `${child.chainId}:${child.parentHash.toLowerCase()}`;
+
+      if (!knownParents.has(key)) {
+        missing.push({
+          chainId: child.chainId,
+          parentHash: child.parentHash,
+          child: {
+            chainId: child.chainId,
+            blockNumber: child.blockNumber,
+            blockHash: child.blockHash,
+          },
+        });
+      }
+    }
+
+    return missing.sort((a, b) =>
+      `${a.chainId}:${a.parentHash.toLowerCase()}|${getBlockKey(a.child)}`.localeCompare(
+        `${b.chainId}:${b.parentHash.toLowerCase()}|${getBlockKey(b.child)}`,
+      ),
     );
   }
 
@@ -111,21 +202,16 @@ export class DependencyGraph {
     const addNode = (ref: BlockRef): string => {
       const key = getBlockKey(ref);
       nodes.set(key, { ...ref });
-
       if (!adjacency.has(key)) adjacency.set(key, new Set());
       if (!reverse.has(key)) reverse.set(key, new Set());
-
       return key;
     };
 
-    for (const block of this.blocks.values()) {
-      addNode(block);
-    }
+    for (const block of this.blocks.values()) addNode(block);
 
     for (const edge of this.dependencies.values()) {
       const source = addNode(edge.source);
       const dependent = addNode(edge.dependent);
-
       adjacency.get(source)!.add(dependent);
       reverse.get(dependent)!.add(source);
     }
@@ -152,7 +238,6 @@ export class DependencyGraph {
 
         if (current.index < current.neighbors.length) {
           const next = current.neighbors[current.index++]!;
-
           if (!visited.has(next)) {
             visited.add(next);
             stack.push({
@@ -195,7 +280,6 @@ export class DependencyGraph {
       component.sort((a, b) =>
         getBlockKey(a).localeCompare(getBlockKey(b)),
       );
-
       components.push(component);
     }
 
@@ -219,10 +303,14 @@ export class DependencyGraph {
   getStats(): {
     blockCount: number;
     dependencyCount: number;
+    parentChildRelationshipCount: number;
+    missingParentReferenceCount: number;
   } {
     return {
       blockCount: this.blocks.size,
       dependencyCount: this.dependencies.size,
+      parentChildRelationshipCount: this.getParentChildRelationships().length,
+      missingParentReferenceCount: this.getMissingParentReferences().length,
     };
   }
 }
