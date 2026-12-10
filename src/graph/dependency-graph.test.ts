@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -17,7 +16,7 @@ function block(
   chainId: string,
   blockNumber: bigint,
   hashValue: number,
-  parentHashValue: number,
+  parentHashValue = 0,
 ): BlockNode {
   return {
     chainId,
@@ -31,6 +30,7 @@ function block(
 function dependency(
   source: BlockRef,
   dependent: BlockRef,
+  evidenceStatus: DependencyEdge["evidenceStatus"] = "CONFIRMED",
 ): DependencyEdge {
   return {
     source,
@@ -43,111 +43,213 @@ function dependency(
       chainId: source.chainId,
     },
     origin: "MESSAGE_RELAY",
-    evidenceStatus: "CONFIRMED",
+    evidenceStatus,
   };
 }
 
-describe("DependencyGraph immutability", () => {
-  it("does not retain mutable references to added blocks", () => {
-    const graph = new DependencyGraph();
-    const original = block("10", 1n, 1, 0);
+function refKey(ref: BlockRef): string {
+  return `${ref.chainId}:${ref.blockNumber}:${ref.blockHash}`;
+}
 
-    graph.addBlock(original);
+function normalizeComponents(
+  components: readonly (readonly BlockRef[])[],
+): string[][] {
+  return components
+    .map((component) => component.map(refKey).sort())
+    .sort((a, b) => a.join("|").localeCompare(b.join("|")));
+}
 
-    original.timestamp = 999;
+describe("DependencyGraph", () => {
+  describe("immutability", () => {
+    it("does not retain mutable references to added blocks", () => {
+      const graph = new DependencyGraph();
+      const original = block("10", 1n, 1);
 
-    expect(graph.getBlock(original)?.timestamp).toBe(1);
+      graph.addBlock(original);
+      original.timestamp = 999;
+
+      expect(graph.getBlock(original)?.timestamp).toBe(1);
+    });
+
+    it("does not expose internal block references", () => {
+      const graph = new DependencyGraph();
+      const original = block("10", 1n, 1);
+
+      graph.addBlock(original);
+      const retrieved = graph.getBlock(original);
+
+      expect(retrieved).toBeDefined();
+      if (retrieved === undefined) {
+        throw new Error("Expected stored block");
+      }
+
+      retrieved.timestamp = 999;
+
+      expect(graph.getBlock(original)?.timestamp).toBe(1);
+      expect(graph.snapshot().blocks[0]?.timestamp).toBe(1);
+    });
+
+    it("does not retain mutable dependency references", () => {
+      const graph = new DependencyGraph();
+      const source = block("10", 1n, 1);
+      const dependent = block("20", 1n, 2);
+      const edge = dependency(source, dependent);
+
+      graph.addDependency(edge);
+      edge.source.blockHash = hash(99);
+      edge.messageIdentifier.logIndex = 99;
+
+      const stored = graph.getDependencies()[0];
+
+      expect(stored?.source.blockHash).toBe(hash(1));
+      expect(stored?.messageIdentifier.logIndex).toBe(0);
+    });
+
+    it("does not expose internal dependencies through snapshots", () => {
+      const graph = new DependencyGraph();
+      const source = block("10", 1n, 1);
+      const dependent = block("20", 1n, 2);
+
+      graph.addDependency(dependency(source, dependent));
+
+      const snapshot = graph.snapshot();
+      const edge = snapshot.dependencies[0];
+
+      expect(edge).toBeDefined();
+      if (edge === undefined) {
+        throw new Error("Expected stored dependency");
+      }
+
+      edge.dependent.blockHash = hash(99);
+      edge.messageIdentifier.timestamp = 999;
+
+      const stored = graph.getDependencies()[0];
+
+      expect(stored?.dependent.blockHash).toBe(hash(2));
+      expect(stored?.messageIdentifier.timestamp).toBe(1);
+    });
   });
 
-  it("does not expose internal block references", () => {
-    const graph = new DependencyGraph();
-    const original = block("10", 1n, 1, 0);
+  describe("dependency evidence", () => {
+    it("reports missing dependency endpoints", () => {
+      const graph = new DependencyGraph();
+      const source = block("10", 1n, 1);
+      const dependent = block("20", 1n, 2);
 
-    graph.addBlock(original);
+      graph.addDependency(dependency(source, dependent));
 
-    const retrieved = graph.getBlock(original);
-    expect(retrieved).toBeDefined();
+      expect(graph.getMissingDependencyBlocks()).toHaveLength(2);
+    });
 
-    if (retrieved === undefined) {
-      throw new Error("Expected stored block");
-    }
+    it("preserves observations with different evidence statuses", () => {
+      const graph = new DependencyGraph();
+      const source = block("10", 1n, 1);
+      const dependent = block("20", 1n, 2);
 
-    retrieved.timestamp = 999;
+      graph.addDependency(dependency(source, dependent, "CONFIRMED"));
+      graph.addDependency(dependency(source, dependent, "CONFLICTING"));
 
-    expect(graph.getBlock(original)?.timestamp).toBe(1);
-    expect(graph.snapshot().blocks[0]?.timestamp).toBe(1);
+      expect(graph.getDependencies()).toHaveLength(2);
+      expect(
+        graph.getDependencies()
+          .map((edge) => edge.evidenceStatus)
+          .sort(),
+      ).toEqual(["CONFIRMED", "CONFLICTING"]);
+    });
   });
 
-  it("does not retain mutable references to added dependencies", () => {
-    const graph = new DependencyGraph();
-    const source = block("10", 1n, 1, 0);
-    const dependent = block("20", 1n, 2, 0);
-    const edge = dependency(source, dependent);
+  describe("strongly connected components", () => {
+    it("detects cycles and isolated blocks", () => {
+      const graph = new DependencyGraph();
+      const a = block("10", 1n, 1);
+      const b = block("20", 1n, 2);
+      const c = block("30", 1n, 3);
 
-    graph.addDependency(edge);
+      graph.addBlock(a);
+      graph.addBlock(b);
+      graph.addBlock(c);
+      graph.addDependency(dependency(a, b));
+      graph.addDependency(dependency(b, a));
 
-    edge.source.blockHash = hash(99);
-    edge.messageIdentifier.logIndex = 99;
+      const components = normalizeComponents(
+        graph.getStronglyConnectedComponents(),
+      );
 
-    const stored = graph.getDependencies()[0];
+      expect(components).toEqual(
+        [[refKey(a), refKey(b)].sort(), [refKey(c)]].sort(
+          (x, y) => x.join("|").localeCompare(y.join("|")),
+        ),
+      );
+    });
 
-    expect(stored).toBeDefined();
-    expect(stored?.source.blockHash).toBe(hash(1));
-    expect(stored?.messageIdentifier.logIndex).toBe(0);
+    it("includes missing dependency endpoints as vertices", () => {
+      const graph = new DependencyGraph();
+      const source = block("10", 1n, 1);
+      const dependent = block("20", 1n, 2);
+
+      graph.addDependency(dependency(source, dependent));
+
+      expect(
+        normalizeComponents(graph.getStronglyConnectedComponents()),
+      ).toEqual([[refKey(source)], [refKey(dependent)]].sort(
+        (a, b) => a.join("|").localeCompare(b.join("|")),
+      ));
+    });
+
+    it("returns deterministic results regardless of insertion order", () => {
+      const a = block("10", 1n, 1);
+      const b = block("20", 1n, 2);
+      const c = block("30", 1n, 3);
+      const d = block("40", 1n, 4);
+
+      const first = new DependencyGraph();
+      first.addBlock(a);
+      first.addBlock(b);
+      first.addBlock(c);
+      first.addBlock(d);
+      first.addDependency(dependency(a, b));
+      first.addDependency(dependency(b, a));
+      first.addDependency(dependency(c, d));
+
+      const second = new DependencyGraph();
+      second.addBlock(d);
+      second.addBlock(c);
+      second.addBlock(b);
+      second.addBlock(a);
+      second.addDependency(dependency(c, d));
+      second.addDependency(dependency(b, a));
+      second.addDependency(dependency(a, b));
+
+      expect(
+        normalizeComponents(first.getStronglyConnectedComponents()),
+      ).toEqual(
+        normalizeComponents(second.getStronglyConnectedComponents()),
+      );
+    });
+
+    it("handles a large graph without recursive stack overflow", () => {
+      const graph = new DependencyGraph();
+      const size = 2000;
+      const blocks: BlockNode[] = [];
+
+      for (let i = 0; i < size; i += 1) {
+        blocks.push(block("10", BigInt(i), i + 1, i));
+      }
+
+      for (const item of blocks) {
+        graph.addBlock(item);
+      }
+
+      for (let i = 0; i < size - 1; i += 1) {
+        const source = blocks[i];
+        const dependent = blocks[i + 1];
+
+        if (source !== undefined && dependent !== undefined) {
+          graph.addDependency(dependency(source, dependent));
+        }
+      }
+
+      expect(graph.getStronglyConnectedComponents()).toHaveLength(size);
+    });
   });
-
-  it("does not expose internal dependency references through snapshots", () => {
-    const graph = new DependencyGraph();
-    const source = block("10", 1n, 1, 0);
-    const dependent = block("20", 1n, 2, 0);
-
-    graph.addDependency(dependency(source, dependent));
-
-    const snapshot = graph.snapshot();
-    const edge = snapshot.dependencies[0];
-
-    expect(edge).toBeDefined();
-
-    if (edge === undefined) {
-      throw new Error("Expected stored dependency");
-    }
-
-    edge.dependent.blockHash = hash(99);
-    edge.messageIdentifier.timestamp = 999;
-
-    const stored = graph.getDependencies()[0];
-
-    expect(stored?.dependent.blockHash).toBe(hash(2));
-    expect(stored?.messageIdentifier.timestamp).toBe(1);
-  });
-  it("reports dependency endpoints missing from the graph", () => {
-    const graph = new DependencyGraph();
-
-    const source = block("10", 1n, 1, 0);
-    const dependent = block("20", 1n, 2, 0);
-
-    graph.addDependency(dependency(source, dependent));
-
-    expect(graph.getMissingDependencyBlocks()).toEqual([
-      source,
-      dependent,
-    ]);
-  });});  it("preserves dependency observations with different evidence statuses", () => {
-    const graph = new DependencyGraph();
-    const source = block("10", 1n, 1, 0);
-    const dependent = block("20", 1n, 2, 0);
-
-    const confirmed = dependency(source, dependent);
-    const conflicting = {
-      ...dependency(source, dependent),
-      evidenceStatus: "CONFLICTING" as const,
-    };
-
-    graph.addDependency(confirmed);
-    graph.addDependency(conflicting);
-
-    expect(graph.getDependencies()).toHaveLength(2);
-    expect(
-      graph.getDependencies().map((edge) => edge.evidenceStatus).sort(),
-    ).toEqual(["CONFIRMED", "CONFLICTING"]);
-  });
+});
