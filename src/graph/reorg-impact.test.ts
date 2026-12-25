@@ -149,7 +149,26 @@ describe("analyzeReorgImpact", () => {
     expect(result.uncertainDependencies).toHaveLength(1);
     expect(result.uncertainDependencies[0]?.evidenceStatus).toBe("CONFLICTING");
   });
-});describe("reorg impact evidence completeness", () => {
+  it("orders dependencies deterministically when message identifiers differ", () => {
+    const source = block("10", 1n, 1, 0);
+    const dependent = block("20", 1n, 2, 0);
+    const first = new DependencyGraph();
+    const second = new DependencyGraph();
+
+    first.addDependency(dependency(source, dependent, 2));
+    first.addDependency(dependency(source, dependent, 1));
+    second.addDependency(dependency(source, dependent, 1));
+    second.addDependency(dependency(source, dependent, 2));
+
+    const firstResult = analyzeReorgImpact(first, [source]);
+    const secondResult = analyzeReorgImpact(second, [source]);
+
+    expect(firstResult.impactedDependencies.map((edge) => edge.messageIdentifier.logIndex)).toEqual([1, 2]);
+    expect(secondResult.impactedDependencies).toEqual(firstResult.impactedDependencies);
+  });
+});
+
+describe("reorg impact evidence completeness", () => {
   it("reports COMPLETE when all relevant evidence is present", () => {
     const graph = new DependencyGraph();
     const root = block("10", 1n, 1, 0);

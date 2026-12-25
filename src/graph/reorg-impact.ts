@@ -47,6 +47,11 @@ function compareDependencies(
   return (
     compareBlocks(a.source, b.source) ||
     compareBlocks(a.dependent, b.dependent) ||
+    compareText(a.messageIdentifier.origin.toLowerCase(), b.messageIdentifier.origin.toLowerCase()) ||
+    compareText(a.messageIdentifier.chainId, b.messageIdentifier.chainId) ||
+    (a.messageIdentifier.blockNumber < b.messageIdentifier.blockNumber ? -1 : a.messageIdentifier.blockNumber > b.messageIdentifier.blockNumber ? 1 : 0) ||
+    a.messageIdentifier.logIndex - b.messageIdentifier.logIndex ||
+    a.messageIdentifier.timestamp - b.messageIdentifier.timestamp ||
     compareText(a.evidenceStatus, b.evidenceStatus)
   );
 }
