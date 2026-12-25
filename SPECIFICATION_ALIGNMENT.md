@@ -353,3 +353,19 @@ No protocol-validity or finality claim may be introduced merely because a graph 
 ---
 
 End of Specification Alignment.
+## M4 — Conservative Safety Analysis
+
+The safety-analysis module records protocol safety labels as observations
+and keeps derived analytical conclusions separate from those observations.
+
+- `local-safe` is not treated as cross-chain `safe`.
+- Missing observations produce UNKNOWN.
+- Conflicting observations produce INCONCLUSIVE.
+- Non-canonical blocks produce INVALID.
+- Incomplete or unconfirmed evidence cannot support a safety view.
+- Dependency uncertainty propagates conservatively.
+- Dependency cycles are reported as unresolved uncertainty.
+- RPC-provider agreement is not proof of canonicality or finality.
+
+This module is an independent analytical component, not an implementation
+of the OP Stack Supervisor or Verifier.

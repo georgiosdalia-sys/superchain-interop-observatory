@@ -379,3 +379,20 @@ The initial development priority is:
 ---
 
 End of Milestones and Acceptance Criteria.
+## M4 — Implementation status
+
+The initial safety-analysis module and focused tests have been added on
+`feat/m4-safety-analysis`.
+
+Verified locally in the Codespace:
+- TypeScript typecheck passed.
+- Production build passed.
+- Existing and new tests passed (40 total).
+- `git diff --check` passed.
+
+Remaining acceptance work:
+- Expand dependency-propagation and incident-report coverage.
+- Review safety-view semantics against the current OP Stack specifications.
+- Review assumptions and limitations before marking M4 VERIFIED.
+
+M4 is not yet marked VERIFIED.

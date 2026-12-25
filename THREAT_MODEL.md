@@ -341,3 +341,14 @@ Its purpose is not to create confidence where evidence is missing.
 Its purpose is to make the available evidence, its limitations, and its implications understandable and reproducible.
 
 End of Threat Model.
+## M4 Safety Analysis Controls
+
+The M4 safety-analysis module preserves uncertainty rather than promoting
+incomplete evidence to a positive safety conclusion.
+
+It records missing observations, conflicting labels, non-canonical blocks,
+uncertain dependencies and unresolved dependency cycles as explicit
+analytical outcomes or incidents.
+
+The module does not independently establish protocol finality, canonicality,
+data availability or Supervisor equivalence.
