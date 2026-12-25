@@ -253,3 +253,39 @@ describe("reorg impact evidence completeness", () => {
     );
   });
 });
+
+describe("reorg impact deterministic replay", () => {
+  it("terminates safely when parent dependencies contain a cycle", () => {
+    const graph = new DependencyGraph();
+
+    const a = block("10", 1n, 1, 2);
+    const b = block("10", 2n, 2, 1);
+
+    graph.addBlock(a);
+    graph.addBlock(b);
+
+    const result = analyzeReorgImpact(graph, [a]);
+
+    expect(result.impactedBlockCount).toBe(2);
+    expect(result.impactedBlocks).toContainEqual(a);
+    expect(result.impactedBlocks).toContainEqual(b);
+  });
+
+  it("produces identical results for reordered and duplicated inputs", () => {
+    const graph = new DependencyGraph();
+
+    const a = block("10", 1n, 1, 0);
+    const b = block("10", 2n, 2, 1);
+    const c = block("20", 1n, 3, 0);
+
+    graph.addBlock(a);
+    graph.addBlock(b);
+    graph.addBlock(c);
+    graph.addDependency(dependency(b, c, 0));
+
+    const first = analyzeReorgImpact(graph, [a, b]);
+    const second = analyzeReorgImpact(graph, [b, a, a]);
+
+    expect(second).toEqual(first);
+  });
+});
