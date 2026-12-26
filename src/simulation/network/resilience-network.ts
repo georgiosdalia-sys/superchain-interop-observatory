@@ -313,3 +313,119 @@ export function runResilienceNetworkSimulation(
     ],
   };
 }
+
+
+/** Stable JSON fixture export; bigint block numbers are encoded as decimal strings. */
+export function serializeResilienceNetworkScenario(
+  scenario: ResilienceNetworkScenario,
+): string {
+  return JSON.stringify(scenario, (_key, value) =>
+    typeof value === "bigint" ? value.toString() : value,
+  );
+}
+
+/** Parse and validate a previously exported deterministic scenario fixture. */
+export function deserializeResilienceNetworkScenario(
+  serialized: string,
+): ResilienceNetworkScenario {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error("Scenario fixture must be valid JSON");
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Scenario fixture must be an object");
+  }
+  const value = parsed as Record<string, unknown>;
+  if (typeof value.id !== "string" || typeof value.description !== "string" ||
+      !Array.isArray(value.nodes) || !Array.isArray(value.links) ||
+      !Array.isArray(value.events)) {
+    throw new Error("Scenario fixture is missing required fields");
+  }
+  const events: NetworkSimulationEvent[] = value.events.map((raw: unknown) => {
+    if (typeof raw !== "object" || raw === null) throw new Error("Invalid event fixture");
+    const event = raw as Record<string, unknown>;
+    if (typeof event.id !== "string" || typeof event.atMs !== "number" ||
+        !Number.isFinite(event.atMs) || event.atMs < 0 ||
+        typeof event.type !== "string") {
+      throw new Error("Invalid event fixture fields");
+    }
+    if (event.type === "PUBLISH_OBSERVATION") {
+      if (typeof event.nodeId !== "string" ||
+          typeof event.observation !== "object" || event.observation === null) {
+        throw new Error("Invalid observation event fixture");
+      }
+      const observation = event.observation as Record<string, unknown>;
+      if (typeof observation.chainId !== "string" ||
+          typeof observation.blockNumber !== "string" ||
+          !/^\\d+$/.test(observation.blockNumber) ||
+          typeof observation.blockHash !== "string" ||
+          !/^0x[0-9a-fA-F]+$/.test(observation.blockHash)) {
+        throw new Error("Invalid observation fixture fields");
+      }
+      return {
+        id: event.id,
+        atMs: event.atMs,
+        type: "PUBLISH_OBSERVATION",
+        nodeId: event.nodeId,
+        observation: {
+          chainId: observation.chainId,
+          blockNumber: BigInt(observation.blockNumber),
+          blockHash: observation.blockHash as `0x${string}`,
+        },
+      };
+    }
+    if (event.type === "SET_LINK_STATE" &&
+        typeof event.linkId === "string" && typeof event.online === "boolean") {
+      return {
+        id: event.id,
+        atMs: event.atMs,
+        type: "SET_LINK_STATE",
+        linkId: event.linkId,
+        online: event.online,
+      };
+    }
+    if (event.type === "SET_NODE_STATE" &&
+        typeof event.nodeId === "string" && typeof event.online === "boolean") {
+      return {
+        id: event.id,
+        atMs: event.atMs,
+        type: "SET_NODE_STATE",
+        nodeId: event.nodeId,
+        online: event.online,
+      };
+    }
+    throw new Error("Unsupported or malformed network event fixture");
+  });
+  const nodes = value.nodes.map((raw: unknown) => {
+    if (typeof raw !== "object" || raw === null) throw new Error("Invalid node fixture");
+    const node = raw as Record<string, unknown>;
+    if (typeof node.id !== "string" || !Array.isArray(node.chainIds) ||
+        !node.chainIds.every((chainId: unknown) => typeof chainId === "string")) {
+      throw new Error("Invalid node fixture fields");
+    }
+    return { id: node.id, chainIds: node.chainIds as string[] };
+  });
+  const links = value.links.map((raw: unknown) => {
+    if (typeof raw !== "object" || raw === null) throw new Error("Invalid link fixture");
+    const link = raw as Record<string, unknown>;
+    if (typeof link.id !== "string" || typeof link.from !== "string" ||
+        typeof link.to !== "string" || typeof link.latencyMs !== "number") {
+      throw new Error("Invalid link fixture fields");
+    }
+    return {
+      id: link.id,
+      from: link.from,
+      to: link.to,
+      latencyMs: link.latencyMs,
+    };
+  });
+  return {
+    id: value.id,
+    description: value.description,
+    nodes,
+    links,
+    events,
+  };
+}
