@@ -100,3 +100,33 @@ describe("public observatory HTTP API", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   });
 });
+
+
+  it("serves external assets with a strict content security policy", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const page = await fetch(base + "/");
+    const csp = page.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).not.toContain("unsafe-inline");
+
+    const script = await fetch(base + "/app.js");
+    expect(script.status).toBe(200);
+    expect(script.headers.get("content-type")).toContain("javascript");
+    expect(await script.text()).toContain("textContent");
+
+    const styles = await fetch(base + "/styles.css");
+    expect(styles.status).toBe(200);
+    expect(styles.headers.get("content-type")).toContain("text/css");
+  });
+
+  it("returns 400 for malformed encoded passport IDs", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/api/v1/resilience-passports/%E0%A4%A`,
+    );
+    expect(response.status).toBe(400);
+  });
