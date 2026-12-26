@@ -46,6 +46,15 @@ afterEach(async () => {
 });
 
 describe("public observatory HTTP API", () => {
+  it("serves the public Observatory dashboard at the root path", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const response = await fetch(`http://127.0.0.1:${address.port}/`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(await response.text()).toContain("Superchain Interop Observatory");
+  });
+
   it("serves health, passport list, filtered list, and passport detail", async () => {
     const { server, address } = await listenPublicObservatory(makeReadModel());
     servers.push(server);
