@@ -188,3 +188,42 @@ describe("MultiEndpointBlockObserver", () => {
       endpoints: [{ id: "provider", url: "https://rpc.example.test" }],
     })).toThrow("chainId");
   });
+
+
+  it("keeps hash disagreement visible when another endpoint is unavailable", async () => {
+    const result = await observer({
+      "provider-a": reader({ block: block("a") }),
+      "provider-b": reader({ block: block("c") }),
+    }).observeBlock(16);
+    const partial = await observer({
+      "provider-a": reader({ block: block("a") }),
+      "provider-b": reader({ blockError: new Error("timeout") }),
+    }).observeBlock(16);
+    expect(result.status).toBe("DISAGREEMENT");
+    expect(partial.status).toBe("PARTIAL");
+    expect(partial.hashDisagreement).toBe(false);
+  });
+
+  it("retains a disagreement among successful providers alongside a third failed provider", async () => {
+    const coordinator = new MultiEndpointBlockObserver({
+      chainId: "10",
+      configurationVersion: "v1",
+      endpoints: [
+        { id: "provider-a", url: "https://rpc-a.example.test" },
+        { id: "provider-b", url: "https://rpc-b.example.test" },
+        { id: "provider-c", url: "https://rpc-c.example.test" },
+      ],
+    }, url => {
+      if (url.includes("rpc-a")) return reader({ block: block("a") });
+      if (url.includes("rpc-b")) return reader({ block: block("c") });
+      return reader({ blockError: new Error("offline") });
+    });
+    const result = await coordinator.observeBlock(16);
+    expect(result.status).toBe("PARTIAL");
+    expect(result.hashDisagreement).toBe(true);
+    expect(result.observations.map(item => item.status)).toEqual([
+      "OBSERVED",
+      "OBSERVED",
+      "ERROR",
+    ]);
+  });
