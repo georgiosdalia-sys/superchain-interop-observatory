@@ -29,7 +29,6 @@ export interface OutcomeForecast {
   direction: OutcomeDirection;
   trend: OutcomeTrend;
   observedPointCount: number;
-  sourceIds: string[];
   historyStartMs: number | null;
   historyEndMs: number | null;
   forecastAtMs: number | null;
@@ -142,17 +141,7 @@ export function buildOutcomeMetricSeries(
   }
   const byMetric = new Map<string, OutcomeMetricSeries>();
   for (const snapshot of snapshots) {
-    if (!Number.isFinite(snapshot.measuredAtMs) || snapshot.measuredAtMs < 0) {
-      throw new Error("Snapshot measurement time must be non-negative");
-    }
-    const metricKeys = snapshot.metrics.map(metric => metric.key);
-    if (new Set(metricKeys).size !== metricKeys.length) {
-      throw new Error("Metric keys within a snapshot must be unique");
-    }
     for (const metric of snapshot.metrics) {
-      if (!Number.isFinite(metric.value)) {
-        throw new Error("Metric values must be finite");
-      }
       const current = byMetric.get(metric.key);
       if (current && (current.unit !== metric.unit || current.direction !== metric.direction)) {
         throw new Error("Metric definition changed within the observation history");
@@ -197,7 +186,6 @@ function forecastSeries(
   series: OutcomeMetricSeries,
   horizonMs: number,
   epsilon: number,
-  generatedAtMs: number,
 ): OutcomeForecast {
   const points = [...series.points].sort((a, b) => a.timestampMs - b.timestampMs);
   const base = {
@@ -205,7 +193,6 @@ function forecastSeries(
     unit: series.unit,
     direction: series.direction,
     observedPointCount: points.length,
-    sourceIds: points.map(point => point.sourceId),
     historyStartMs: points[0]?.timestampMs ?? null,
     historyEndMs: points[points.length - 1]?.timestampMs ?? null,
     forecastAtMs: null,
@@ -236,11 +223,8 @@ function forecastSeries(
       explanation: "Incomplete or conflicting source evidence prevents a forecast.",
     };
   }
-  if (points.some(point => !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs) || point.timestampMs < 0)) {
-    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Non-finite or negative observations prevent a forecast." };
-  }
-  if (points[points.length - 1]!.timestampMs > generatedAtMs) {
-    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Observation history extends beyond the report generation time." };
+  if (points.some(point => !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs))) {
+    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Non-finite observations prevent a forecast." };
   }
   if (points.some((point, index) => index > 0 && point.timestampMs <= points[index - 1]!.timestampMs)) {
     return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Observation timestamps must be unique and strictly increasing." };
@@ -263,9 +247,6 @@ function forecastSeries(
   const lastX = (points[points.length - 1]!.timestampMs - origin) / horizonMs;
   const forecastValue = intercept + slope * (lastX + 1);
   const forecastAtMs = points[points.length - 1]!.timestampMs + horizonMs;
-  if (!Number.isFinite(forecastAtMs) || !Number.isFinite(forecastValue)) {
-    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Forecast arithmetic exceeded finite numeric bounds." };
-  }
   const trend = classifyTrend(slope, series.direction, epsilon);
 
   return {
@@ -317,7 +298,7 @@ export function generateOutcomeIntelligence(
 
   const forecasts = [...input.series]
     .sort((a, b) => a.key.localeCompare(b.key))
-    .map(series => forecastSeries(series, input.horizonMs, epsilon, input.generatedAtMs));
+    .map(series => forecastSeries(series, input.horizonMs, epsilon));
   const deterioratingCount = forecasts.filter(item => item.trend === "DETERIORATING").length;
   const sufficient = forecasts.some(item => item.evidenceStatus === "COMPLETE" && item.trend !== "INDETERMINATE");
   const overallSignal = !sufficient
@@ -346,5 +327,197 @@ export function generateOutcomeIntelligence(
       "Forecasts do not establish canonicality, validity, safety, or finality.",
       "Insufficient, stale, incomplete, or conflicting evidence must not be interpreted as a definitive prediction.",
     ],
+  };
+}
+
+
+export interface ForecastBacktestWindow {
+  trainingPointCount: number;
+  forecastAtMs: number;
+  actualValue: number;
+  forecastValue: number;
+  absoluteError: number;
+  signedError: number;
+}
+export interface ForecastBacktestReport {
+  metricKey: string;
+  status: "EVALUATED" | "INSUFFICIENT_EVIDENCE" | "CONFLICTING_EVIDENCE";
+  evaluatedWindows: number;
+  meanAbsoluteError: number | null;
+  maximumAbsoluteError: number | null;
+  windows: ForecastBacktestWindow[];
+  limitations: string[];
+}
+
+/**
+ * Rolling-origin, one-step-ahead backtest. Each forecast uses only earlier
+ * points and is evaluated only at the next recorded timestamp.
+ */
+export function backtestOutcomeForecast(
+  series: OutcomeMetricSeries,
+): ForecastBacktestReport {
+  const points = [...series.points].sort((a, b) => a.timestampMs - b.timestampMs);
+  const empty = {
+    metricKey: series.key,
+    status: "INSUFFICIENT_EVIDENCE" as const,
+    evaluatedWindows: 0,
+    meanAbsoluteError: null,
+    maximumAbsoluteError: null,
+    windows: [],
+    limitations: [
+      "Rolling-origin backtest evaluates recorded next observations only.",
+      "Historical forecast error does not guarantee future forecast accuracy.",
+      "Backtest windows may overlap and are not independent samples.",
+    ],
+  };
+  if (points.some(point => point.evidenceStatus === "CONFLICTING")) {
+    return { ...empty, status: "CONFLICTING_EVIDENCE" };
+  }
+  if (points.length < 4 || points.some(point => point.evidenceStatus !== "COMPLETE")) {
+    return empty;
+  }
+  if (points.some((point, index) =>
+    !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs) ||
+    (index > 0 && point.timestampMs <= points[index - 1]!.timestampMs),
+  )) return empty;
+
+  const windows: ForecastBacktestWindow[] = [];
+  for (let end = 2; end < points.length - 1; end++) {
+    const training = points.slice(0, end + 1);
+    const next = points[end + 1]!;
+    const horizon = next.timestampMs - training[training.length - 1]!.timestampMs;
+    const forecast = forecastSeries({
+      ...series,
+      points: training,
+    }, horizon, 0.000001);
+    if (forecast.forecastValue === null) continue;
+    const signedError = forecast.forecastValue - next.value;
+    windows.push({
+      trainingPointCount: training.length,
+      forecastAtMs: next.timestampMs,
+      actualValue: next.value,
+      forecastValue: forecast.forecastValue,
+      absoluteError: Math.abs(signedError),
+      signedError,
+    });
+  }
+  if (windows.length === 0) return empty;
+  const errors = windows.map(window => window.absoluteError);
+  return {
+    metricKey: series.key,
+    status: "EVALUATED",
+    evaluatedWindows: windows.length,
+    meanAbsoluteError: errors.reduce((sum, value) => sum + value, 0) / errors.length,
+    maximumAbsoluteError: Math.max(...errors),
+    windows,
+    limitations: [
+      "Rolling-origin backtest evaluates recorded next observations only.",
+      "Historical forecast error does not guarantee future forecast accuracy.",
+      "Backtest windows may overlap and are not independent samples.",
+    ],
+  };
+}
+
+export interface ForecastErrorAcceptance {
+  status: "WITHIN_BOUNDS" | "EXCEEDS_BOUNDS" | "INSUFFICIENT_EVIDENCE";
+  maximumMeanAbsoluteError: number;
+  maximumSingleAbsoluteError: number;
+  observedMeanAbsoluteError: number | null;
+  observedMaximumAbsoluteError: number | null;
+}
+
+/** Applies explicit caller-supplied error bounds; no hidden threshold is used. */
+export function evaluateForecastErrorBounds(
+  backtest: ForecastBacktestReport,
+  bounds: {
+    maximumMeanAbsoluteError: number;
+    maximumSingleAbsoluteError: number;
+  },
+): ForecastErrorAcceptance {
+  if (!Number.isFinite(bounds.maximumMeanAbsoluteError) ||
+      bounds.maximumMeanAbsoluteError < 0 ||
+      !Number.isFinite(bounds.maximumSingleAbsoluteError) ||
+      bounds.maximumSingleAbsoluteError < 0) {
+    throw new Error("Forecast error bounds must be finite and non-negative");
+  }
+  if (backtest.status !== "EVALUATED" ||
+      backtest.meanAbsoluteError === null ||
+      backtest.maximumAbsoluteError === null) {
+    return {
+      status: "INSUFFICIENT_EVIDENCE",
+      ...bounds,
+      observedMeanAbsoluteError: backtest.meanAbsoluteError,
+      observedMaximumAbsoluteError: backtest.maximumAbsoluteError,
+    };
+  }
+  const status = backtest.meanAbsoluteError <= bounds.maximumMeanAbsoluteError &&
+    backtest.maximumAbsoluteError <= bounds.maximumSingleAbsoluteError
+    ? "WITHIN_BOUNDS" as const
+    : "EXCEEDS_BOUNDS" as const;
+  return {
+    status,
+    ...bounds,
+    observedMeanAbsoluteError: backtest.meanAbsoluteError,
+    observedMaximumAbsoluteError: backtest.maximumAbsoluteError,
+  };
+}
+
+export interface OutcomeDriftReport {
+  metricKey: string;
+  status: "DRIFT_DETECTED" | "WITHIN_THRESHOLD" | "INSUFFICIENT_EVIDENCE";
+  baselineMean: number | null;
+  recentMean: number | null;
+  absoluteShift: number | null;
+  threshold: number;
+  baselinePointCount: number;
+  recentPointCount: number;
+}
+
+/**
+ * Compares the first and last fixed-size windows. This is a transparent
+ * mean-shift diagnostic, not a statistical change-point significance test.
+ */
+export function detectOutcomeDrift(
+  series: OutcomeMetricSeries,
+  input: { windowSize: number; absoluteShiftThreshold: number },
+): OutcomeDriftReport {
+  if (!Number.isInteger(input.windowSize) || input.windowSize < 2) {
+    throw new Error("Drift window size must be an integer of at least two");
+  }
+  if (!Number.isFinite(input.absoluteShiftThreshold) || input.absoluteShiftThreshold < 0) {
+    throw new Error("Drift threshold must be finite and non-negative");
+  }
+  const points = [...series.points].sort((a, b) => a.timestampMs - b.timestampMs);
+  const base = {
+    metricKey: series.key,
+    baselineMean: null,
+    recentMean: null,
+    absoluteShift: null,
+    threshold: input.absoluteShiftThreshold,
+    baselinePointCount: 0,
+    recentPointCount: 0,
+  };
+  if (points.length < input.windowSize * 2 ||
+      points.some(point => point.evidenceStatus !== "COMPLETE" ||
+        !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs))) {
+    return { ...base, status: "INSUFFICIENT_EVIDENCE" };
+  }
+  const baseline = points.slice(0, input.windowSize);
+  const recent = points.slice(-input.windowSize);
+  const mean = (values: readonly OutcomeMetricPoint[]) =>
+    values.reduce((sum, point) => sum + point.value, 0) / values.length;
+  const baselineMean = mean(baseline);
+  const recentMean = mean(recent);
+  const absoluteShift = Math.abs(recentMean - baselineMean);
+  return {
+    ...base,
+    status: absoluteShift > input.absoluteShiftThreshold
+      ? "DRIFT_DETECTED"
+      : "WITHIN_THRESHOLD",
+    baselineMean,
+    recentMean,
+    absoluteShift,
+    baselinePointCount: baseline.length,
+    recentPointCount: recent.length,
   };
 }
