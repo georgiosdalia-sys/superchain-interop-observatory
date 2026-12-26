@@ -494,9 +494,11 @@ ground-truth corpus. No production performance, protocol validity,
 canonicality, finality, data-availability, or full Supervisor/Verifier
 implementation claims are made.
 
-**M5 status: VERIFIED.** The defined M5 acceptance criteria have passed at
-the controlled scope above. Broader protocol-level validation and an
-independently labelled ground-truth corpus remain future work.
+**Engineering validation foundation status: VERIFIED.** This cross-cutting
+quality foundation has passed its controlled acceptance criteria. It is not
+the strategic M5 Dependency Risk Intelligence & Preflight product milestone.
+Broader protocol-level validation and an independently labelled ground-truth
+corpus remain future work.
 
 ## Multi-Chain Observation Foundation — VERIFIED (supports M2/M6)
 
@@ -545,7 +547,7 @@ preserving endpoint provenance and uncertainty.
 - [x] Operational assumptions and limitations are documented.
 
 ### Scope Boundary
-M6 observes and compares RPC responses. Agreement is not proof of provider
+The multi-chain observation foundation observes and compares RPC responses. Agreement is not proof of provider
 independence, canonicality, validity, safety, or finality. This milestone does
 not implement continuous polling, persistent storage, live Superchain network
 monitoring, or the OP Stack Supervisor/Verifier.
@@ -582,29 +584,47 @@ cross-cutting engineering foundations and do not replace the product milestones.
 
 Objective: turn the verified dependency graph, evidence, and safety analysis
 into an explainable preflight assessment of dependency exposure before a
-specified block/reorganization scenario is evaluated.
+specified hypothetical source-block reorganization.
 
-Planned capabilities:
-- Dependency exposure summaries with traceable source/dependent block refs.
-- Confirmed versus uncertain dependency paths, missing evidence, and graph
-  completeness surfaced separately.
-- Preflight analysis for a proposed source-block reorganization using the
-  existing reorg-impact engine.
-- Evidence-backed risk categories and explicit UNKNOWN/INCOMPLETE outcomes;
-  no arbitrary numeric safety score or unsupported SAFE label.
-- Deterministic reports and fixture-based false-positive controls.
+#### Implemented in this branch
+- `analyzeDependencyRiskPreflight` consumes a graph and an explicit scenario.
+- Reuses the established reorganization impact engine; does not duplicate or
+  weaken its conservative propagation rules.
+- Reports confirmed dependency exposure separately from uncertain evidence.
+- Surfaces missing/unregistered blocks, missing parent references, and
+  uncertainty reasons as explicit findings.
+- Assessment values are `EXPOSURE_IDENTIFIED`,
+  `NO_EXPOSURE_OBSERVED`, and `INCOMPLETE`; no arbitrary numeric risk score
+  or `SAFE` label is emitted.
+- Findings, impacted blocks, and dependency references are deterministically
+  ordered. Scenario assumptions and limitations accompany each report.
 
-Acceptance:
-- [ ] Every reported exposure links to the graph edge and its evidence status.
-- [ ] Confirmed and uncertain dependency paths are never conflated.
-- [ ] Missing graph/evidence inputs produce explicit incomplete results.
-- [ ] Preflight results identify impacted blocks and dependencies using the
-      existing reorganization analysis.
-- [ ] No arbitrary scalar risk score or protocol-safety guarantee is emitted.
-- [ ] Identical recorded inputs produce deterministic reports.
-- [ ] Tests cover empty, direct, multi-hop, cross-chain, uncertain, missing,
-      cyclic, and conflicting evidence scenarios.
-- [ ] CI, documentation, and scope limitations pass review.
+#### Acceptance
+- [x] Every reported dependency exposure retains source/dependent refs,
+      evidence status, and message identifier.
+- [x] Confirmed and uncertain dependency paths are never conflated.
+- [x] Missing graph/evidence inputs produce explicit INCOMPLETE results.
+- [x] Preflight uses the existing reorganization analysis for impacted blocks
+      and dependencies.
+- [x] No arbitrary scalar risk score or protocol-safety guarantee is emitted.
+- [x] Identical recorded inputs produce deterministic reports.
+- [x] Tests cover direct and multi-hop cross-chain exposure, uncertain and
+      conflicting evidence, missing graph data, cyclic dependencies, and
+      empty scenarios.
+- [x] Add independent scenario fixtures and operator-facing usage guidance.
+- [x] Final CI and scope review passed for the implementation commit.
+
+#### Final CI verification
+- Implementation commit: `f50e3eba59e614dad4dc101bd5a24eb77b5070bf`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51953989788
+- Result: SUCCESS — install, typecheck, build, 72 tests across 8 files, and
+  synthetic benchmark smoke tests all passed.
+
+### Scope
+This is a hypothetical graph exposure assessment, not a prediction that a
+reorganization will occur, a protocol safety verdict, or a recommendation to
+intervene. `NO_EXPOSURE_OBSERVED` does not mean SAFE. Output is bounded by
+the completeness and correctness of the supplied graph/evidence.
 
 ### M6 — Prediction & Recovery Intelligence (PLANNED)
 
