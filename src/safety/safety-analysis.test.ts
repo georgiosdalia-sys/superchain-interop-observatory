@@ -83,7 +83,7 @@ describe("M4 safety analysis", () => {
     expect(report.state).toBe("UNKNOWN");
   });
 
-  it("does not treat local-safe as cross-chain safe", () => {
+  it("keeps local-safe distinct from explicitly unsafe in the safe view", () => {
     const graph = new DependencyGraph();
     const a = block("10", 1n, 1);
     graph.addBlock(a);
@@ -94,7 +94,8 @@ describe("M4 safety analysis", () => {
       "safe",
     );
 
-    expect(report.state).toBe("UNSAFE");
+    expect(report.state).toBe("UNKNOWN");
+    expect(report.blocks[0]?.reasons).toContain("LABEL_BELOW_VIEW_THRESHOLD");
   });
 
   it("marks a non-canonical block invalid", () => {
