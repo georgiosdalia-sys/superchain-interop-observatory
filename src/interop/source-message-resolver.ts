@@ -11,7 +11,7 @@ export interface SourceMessageChainConfig {
 }
 
 export type SourceMessageMatch =
-  | { status: "MATCHED"; endpointId: string; observedAt: string; sourceLog: RpcLog; reasons: [] }
+  | { status: "MATCHED"; endpointId: string; observedAt: string; sourceLog: RpcLog; reasons: string[] }
   | { status: "NOT_MATCHED"; endpointId: string; observedAt: string; reasons: string[] }
   | { status: "ERROR"; endpointId: string; observedAt: string; error: string };
 
