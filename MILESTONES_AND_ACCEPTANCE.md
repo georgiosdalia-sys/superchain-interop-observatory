@@ -748,12 +748,20 @@ Resilience Passports and a read-only Developer API foundation.
 - [x] Build an accessible Observatory page using external static assets and safe textContent rendering.
 - [x] Apply a restrictive Content Security Policy without unsafe-inline scripts/styles; test static assets and malformed passport IDs.
 - [ ] Complete security, privacy, and publication review before public launch.
-- [ ] Final CI and scope review before M8 can be VERIFIED.
+- [x] Final CI and scope review passed for the implemented foundation.
+
+#### Final CI verification
+- Implementation commit: `5bfa96d325b1dc4d45b6ed7d78573a3fa4d7bbb1`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51955793848
+- Result: SUCCESS — install, typecheck, build, 104 tests across 14 files, and
+  benchmark smoke tests passed.
 
 #### Scope
-This branch provides the passport schema and API read model, not a deployed
-public website or hosted API. Publication must not expose secrets or imply
-protocol safety, canonicality, validity, or finality.
+This branch provides a tested passport schema, read-only API, HTTP adapter,
+and public page foundation, not a deployed public production service.
+Publication must not expose secrets or imply protocol safety, canonicality,
+validity, or finality. Formal security/privacy review and deployment controls
+remain open before M8 can be VERIFIED.
 
 ### M9 — Resilience Simulation Network (PLANNED)
 
