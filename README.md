@@ -117,3 +117,37 @@ Please include the relevant network, block identifiers, specification assumption
 License
 
 MIT License.
+
+
+Read-only Multi-RPC Block Observations
+--------------------------------------
+
+The public API can collect a specific block from multiple independently configured RPC endpoints:
+
+`GET /api/v1/block-observations?chainId=10&block=latest`
+
+Configure trusted endpoints in the deployment environment with
+`SIO_OBSERVATION_CHAINS_JSON`, a JSON array shaped like:
+
+```json
+[
+  {
+    "chainId": "10",
+    "configurationVersion": "op-mainnet-rpc-v1",
+    "endpoints": [
+      { "id": "provider-a", "url": "https://rpc-provider-a.example" },
+      { "id": "provider-b", "url": "https://rpc-provider-b.example" }
+    ]
+  }
+]
+```
+
+The API accepts decimal or hexadecimal chain IDs and `latest`, `safe`,
+`finalized`, decimal block heights, or hexadecimal block heights. It queries
+only endpoints explicitly configured by the operator; callers cannot supply
+RPC URLs. Results preserve each endpoint response and classify agreement,
+disagreement, partial availability, or unavailability. Agreement is not proof
+of canonicality, validity, safety, or finality. No endpoint configuration
+means the API returns an explicit unavailable response rather than fabricating
+evidence. Use independently operated providers where possible; multiple URLs
+backed by the same infrastructure are not independent sources.
