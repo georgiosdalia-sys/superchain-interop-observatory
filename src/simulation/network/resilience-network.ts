@@ -1,5 +1,3 @@
-import type { BlockRef } from "../../domain/types.js";
-
 export interface SimulationNetworkNode {
   id: string;
   chainIds: readonly string[];
@@ -30,6 +28,7 @@ export interface ResilienceNetworkScenario {
 
 export interface NodeObservationState {
   nodeId: string;
+  chainIds: string[];
   online: boolean;
   observations: Array<{
     chainId: string;
@@ -121,6 +120,9 @@ export function runResilienceNetworkSimulation(
   }
   for (const node of scenario.nodes) {
     if (node.chainIds.some(chainId => !chainId.trim())) throw new Error("Chain IDs must be non-empty");
+    if (new Set(node.chainIds).size !== node.chainIds.length) {
+      throw new Error("Chain IDs per node must be unique");
+    }
   }
   for (const event of scenario.events) {
     if (!Number.isFinite(event.atMs) || event.atMs < 0) throw new Error("Event time must be non-negative");
@@ -243,6 +245,7 @@ export function runResilienceNetworkSimulation(
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([nodeId, state]) => ({
       nodeId,
+      chainIds: [...state.chainIds].sort(),
       online: state.online,
       observations: [...state.observations.values()].flat()
         .sort((a, b) => a.chainId.localeCompare(b.chainId) ||
@@ -259,7 +262,9 @@ export function runResilienceNetworkSimulation(
     }));
 
   const convergence: ChainNetworkConvergence[] = chains.map(chainId => {
-    const online = nodeStates.filter(node => node.online);
+    const online = nodeStates.filter(node =>
+      node.online && node.chainIds.includes(chainId),
+    );
     const latest = online.map(node => {
       const observations = node.observations.filter(item => item.chainId === chainId);
       const maxForNode = observations.reduce<bigint>(
