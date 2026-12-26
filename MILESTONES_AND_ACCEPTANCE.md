@@ -861,6 +861,11 @@ network observations, without claiming probabilities or protocol outcomes.
 - Result: SUCCESS — install, typecheck, build, 125 tests across 16 files, and
   graph/network benchmark smoke tests passed.
 
+- [x] Rolling-origin backtest, error-bound evaluation, and drift diagnostics
+      are implemented and tested.
+- [x] Forecast methodology and limitations document rolling backtesting and
+      caller-defined drift/error thresholds.
+
 #### Final CI verification
 - PR #14 merged to `main` as commit `2a3696850a35e576ec1b72b32469b1d1538b6f10`.
 - GitHub Actions run `51957064380`: SUCCESS — install, typecheck, build,
