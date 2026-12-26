@@ -904,8 +904,8 @@ and a read-only adapter contract for external ecosystem integrations.
 - [x] Tests cover deterministic round-trip, malformed bundles, duplicate
       adapters, invalid ranges, and provenance mismatch.
 - [x] Standard and external adapter integration guidance are documented.
-- [ ] Add independent schema compatibility fixtures and external consumer
-      conformance test.
+- [x] Add an external-style v1 JSON compatibility fixture and strict schema validation.
+- [ ] Add a separately maintained external consumer conformance test.
 - [ ] Final CI and scope review before M11 can be VERIFIED.
 
 #### Scope
