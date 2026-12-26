@@ -744,8 +744,8 @@ Resilience Passports and a read-only Developer API foundation.
 - [x] OpenAPI contract describes the v1 read-only resources.
 - [x] Tests cover passport creation, schema, defensive copies, filtering,
       pagination, and invalid input.
-- [ ] Implement and test an HTTP transport adapter for the documented routes.
-- [ ] Build the public Observatory presentation layer.
+- [x] Implement and test a GET-only Fetch HTTP adapter for the documented routes.
+- [x] Build an accessible static public Observatory page renderer with escaped content and no client-side script.
 - [ ] Complete security, privacy, and publication review before public launch.
 - [ ] Final CI and scope review before M8 can be VERIFIED.
 
