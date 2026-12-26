@@ -804,19 +804,13 @@ availability, and divergent observations.
 - [x] Final CI and scope review passed.
 
 #### Final verification
-- Implementation head: `1f6b3aa77697100bddc321680847e677c1c4f159`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956369616
+- Final implementation head: `da0ef77f36f0ca4605fb3e6a3b909788327915cc`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956496634
 - Result: SUCCESS — install, typecheck, build, 114 tests across 15 files,
   graph benchmark, and 100/500/1,000-node network benchmark smoke tests passed.
 - Network benchmark on Node v20.20.2, Linux x64: 100 nodes / 99 links
   8.110 ms; 500 / 499 8.263 ms; 1,000 / 999 26.591 ms. These are single-run
   synthetic CI baselines, not production capacity guarantees.
-
-#### Final verification
-- Implementation head: `1f6b3aa77697100bddc321680847e677c1c4f159`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956369616
-- Result: SUCCESS — install, typecheck, build, 114 tests across 15 files,
-  graph benchmark smoke tests, and resilience network benchmark smoke tests.
 
 #### Scope
 M9 is a discrete-event transport/observation model, not an OP Stack consensus,
