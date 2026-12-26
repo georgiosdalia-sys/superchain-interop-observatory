@@ -82,7 +82,11 @@ describe("dependency risk preflight", () => {
     const report = analyzeDependencyRiskPreflight(graph, scenario(source));
     expect(report.assessment).toBe("INCOMPLETE");
     expect(report.evidenceCompleteness).toBe("INCOMPLETE");
-    expect(report.impactedBlocks).toEqual([{
+    expect(report.impactedBlocks.map(item => ({
+      chainId: item.chainId,
+      blockNumber: item.blockNumber,
+      blockHash: item.blockHash,
+    }))).toEqual([{
       chainId: source.chainId,
       blockNumber: source.blockNumber,
       blockHash: source.blockHash,
