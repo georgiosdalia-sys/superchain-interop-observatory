@@ -81,7 +81,7 @@ Development Roadmap
 - M9: Resilience Simulation Network (VERIFIED).
 - M10: Predictive Outcome Intelligence (VERIFIED).
 - M11: Open Standard & External Integrations (VERIFIED).
-- M12: Full Public Infrastructure and ecosystem adoption (PLANNED).
+- M12: Full Public Infrastructure and ecosystem adoption (IN_PROGRESS).
 
 Performance and Correctness Goals
 
@@ -104,8 +104,7 @@ risk/preflight, prediction/recovery, controlled simulation, public Observatory,
 and multi-node simulation foundations.
 
 M5–M11 are VERIFIED at their documented scopes. M12 (Full Public
-Infrastructure and ecosystem adoption) is the final roadmap milestone. The project
-remains read-only and does not claim independent protocol finality.
+Infrastructure and ecosystem adoption) is in progress; public Outcome Report APIs, the browser Observatory, and deployable operations are being packaged. The project remains read-only and does not claim independent protocol finality.
 
 Features will be marked complete only after implementation and testing in this repository.
 

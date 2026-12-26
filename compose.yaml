@@ -1,0 +1,37 @@
+services:
+  observatory:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: superchain-interop-observatory:local
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      SIO_PASSPORTS_FILE: /app/data/passports.json
+      SIO_OUTCOME_REPORTS_FILE: /app/data/outcome-reports.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./public/passports.json:/app/data/passports.json:ro
+      - ./public/outcome-reports.json:/app/data/outcome-reports.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 256m
+    cpus: 1.0
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
+import { PublicOutcomeReadModel, type OutcomeReportListQuery } from "./outcome-report.js";
+
 import {
   PublicObservatoryReadModel,
   type PassportListQuery,
@@ -13,8 +15,11 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
   });
-  response.end(JSON.stringify(body, (_key, value) =>
+  response.end(response.req.method === "HEAD" ? undefined : JSON.stringify(body, (_key, value) =>
     typeof value === "bigint" ? value.toString() : value,
   ));
 }
@@ -31,6 +36,7 @@ async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
   readModel: PublicObservatoryReadModel,
+  outcomeReadModel?: PublicOutcomeReadModel,
 ): Promise<void> {
   const method = request.method ?? "GET";
   if (method !== "GET" && method !== "HEAD") {
@@ -52,6 +58,9 @@ async function handleRequest(
         "content-type": asset.contentType,
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
       });
       response.end(method === "HEAD" ? undefined : content);
     } catch {
@@ -66,6 +75,9 @@ async function handleRequest(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
         "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
       response.end(method === "HEAD" ? undefined : html);
@@ -74,9 +86,67 @@ async function handleRequest(
     }
     return;
   }
+  const outcomePath = "/api/v1/outcome-reports";
+  if (url.pathname === outcomePath) {
+    if (!outcomeReadModel) {
+      sendJson(response, 503, { error: "OUTCOME_REPORTS_UNAVAILABLE" });
+      return;
+    }
+    try {
+      const query: OutcomeReportListQuery = {
+        ...(url.searchParams.has("metricKey")
+          ? { metricKey: url.searchParams.get("metricKey") ?? "" }
+          : {}),
+        limit: parseInteger(url.searchParams.get("limit"), 50),
+        offset: parseInteger(url.searchParams.get("offset"), 0),
+      };
+      sendJson(response, 200, outcomeReadModel.listReports(query));
+    } catch (error) {
+      sendJson(response, 400, {
+        error: "INVALID_QUERY",
+        message: error instanceof Error ? error.message : "Invalid query",
+      });
+    }
+    return;
+  }
+  const outcomeDetailPrefix = outcomePath + "/";
+  if (url.pathname.startsWith(outcomeDetailPrefix)) {
+    if (!outcomeReadModel) {
+      sendJson(response, 503, { error: "OUTCOME_REPORTS_UNAVAILABLE" });
+      return;
+    }
+    let reportId: string;
+    try {
+      reportId = decodeURIComponent(url.pathname.slice(outcomeDetailPrefix.length));
+    } catch {
+      sendJson(response, 400, { error: "INVALID_REPORT_ID" });
+      return;
+    }
+    if (!reportId || reportId.includes("/")) {
+      sendJson(response, 400, { error: "INVALID_REPORT_ID" });
+      return;
+    }
+    const report = outcomeReadModel.getReport(reportId);
+    if (!report) {
+      sendJson(response, 404, { error: "OUTCOME_REPORT_NOT_FOUND", reportId });
+      return;
+    }
+    sendJson(response, 200, report);
+    return;
+  }
+
   const collectionPath = "/api/v1/resilience-passports";
   if (url.pathname === "/healthz") {
     sendJson(response, 200, { status: "ok", apiVersion: "v1" });
+    return;
+  }
+  if (url.pathname === "/readyz") {
+    sendJson(response, 200, {
+      status: "ready",
+      apiVersion: "v1",
+      passportCount: readModel.listPassports({ limit: 100 }).total,
+      outcomeReportCount: outcomeReadModel?.listReports({ limit: 100 }).total ?? 0,
+    });
     return;
   }
   if (url.pathname === collectionPath) {
@@ -125,9 +195,10 @@ async function handleRequest(
 
 export function createPublicObservatoryServer(
   readModel: PublicObservatoryReadModel,
+  outcomeReadModel?: PublicOutcomeReadModel,
 ): Server {
   return createServer((request, response) => {
-    void handleRequest(request, response, readModel).catch(error => {
+    void handleRequest(request, response, readModel, outcomeReadModel).catch(error => {
       sendJson(response, 500, {
         error: "INTERNAL_ERROR",
         message: error instanceof Error ? error.message : "Unexpected error",
@@ -140,8 +211,9 @@ export async function listenPublicObservatory(
   readModel: PublicObservatoryReadModel,
   port = 0,
   host = "127.0.0.1",
+  outcomeReadModel?: PublicOutcomeReadModel,
 ): Promise<{ server: Server; address: AddressInfo }> {
-  const server = createPublicObservatoryServer(readModel);
+  const server = createPublicObservatoryServer(readModel, outcomeReadModel);
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(port, host, () => {

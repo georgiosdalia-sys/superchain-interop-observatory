@@ -54,7 +54,9 @@ describe("public observatory HTTP API", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     expect(response.headers.get("content-security-policy")).toContain("object-src");
-    expect(await response.text()).toContain("Superchain Interop Observatory");
+    const html = await response.text();
+    expect(html).toContain("Superchain Interop Observatory");
+    expect(html).toContain("Outcome Intelligence");
   });
 
   it("serves health, passport list, filtered list, and passport detail", async () => {
@@ -116,7 +118,9 @@ describe("public observatory HTTP API", () => {
     const script = await fetch(base + "/app.js");
     expect(script.status).toBe(200);
     expect(script.headers.get("content-type")).toContain("javascript");
-    expect(await script.text()).toContain("textContent");
+    const scriptText = await script.text();
+    expect(scriptText).toContain("textContent");
+    expect(scriptText).toContain("/api/v1/outcome-reports");
 
     const styles = await fetch(base + "/styles.css");
     expect(styles.status).toBe(200);
@@ -130,4 +134,36 @@ describe("public observatory HTTP API", () => {
       `http://127.0.0.1:${address.port}/api/v1/resilience-passports/%E0%A4%A`,
     );
     expect(response.status).toBe(400);
+  });
+
+
+  it("exposes health and readiness endpoints with hardened response headers", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const health = await fetch(base + "/healthz");
+    expect(health.status).toBe(200);
+    expect(health.headers.get("x-frame-options")).toBe("DENY");
+    expect(health.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(health.headers.get("permissions-policy")).toContain("camera=()");
+
+    const ready = await fetch(base + "/readyz");
+    expect(ready.status).toBe(200);
+    expect(await ready.json()).toMatchObject({
+      status: "ready",
+      apiVersion: "v1",
+      outcomeReportCount: 0,
+    });
+  });
+
+  it("supports HEAD without returning a response body", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/api/v1/resilience-passports`,
+      { method: "HEAD" },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
   });

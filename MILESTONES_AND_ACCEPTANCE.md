@@ -932,7 +932,51 @@ third-party providers have already integrated or certified compatibility.
 Bundles are evidence containers, not protocol proofs. Third-party
 certification and additional provider integrations remain future work.
 
-### M12 — Full Public Infrastructure (PLANNED)
+### M12 — Full Public Outcome Assurance Infrastructure (IN_PROGRESS)
 
-Objective: deliver the public Outcome Assurance infrastructure, public
-Reliability Passports, Developer API, and an ecosystem-adoption proposal.
+Objective: package the Observatory, Developer API, Resilience Passports,
+open evidence standard, and adoption proposal as a hardened, deployable
+public outcome-assurance service.
+
+#### Implemented in this branch
+- Non-root multi-stage Node.js production Docker image.
+- Hardened Compose deployment with read-only filesystem, dropped Linux
+  capabilities, no-new-privileges, bounded resources, and loopback ingress.
+- Health and readiness endpoints, including loaded passport and outcome-report counts.
+- Versioned public Outcome Report v1.0.0 schema, runtime validation, and read-only list/detail API.
+- Browser Observatory displays configured Outcome Reports with evidence status, assumptions, and limitations.
+- Consistent response security headers and correct HEAD semantics.
+- Container smoke workflow builds and runs the image, then verifies health,
+  readiness, and the public API.
+- Tag-triggered release-readiness workflow validates tests, build, and image.
+- Production deployment/runbook documentation.
+- Security and privacy baseline, dataset publication controls, and explicit
+  launch gates.
+- Ecosystem adoption proposal with pilot phases, governance principles,
+  success measures, risks, and requested next step.
+
+#### Acceptance
+- [x] Public Observatory and Developer API have a deployable server package.
+- [x] Resilience Passport, Evidence Bundle, and public Outcome Report schemas are versioned.
+- [x] Outcome Report list/detail API, pagination, metric filtering, and validation are tested.
+- [x] Browser Observatory renders Outcome Reports using text-only DOM insertion.
+- [x] OpenAPI contract describes the public Outcome Report resources.
+- [x] Production image runs as non-root and includes a health check.
+- [x] Compose deployment uses read-only filesystem and least-privilege
+      container settings.
+- [x] Health/readiness endpoints and security headers are tested.
+- [x] CI builds and smoke-tests the production container.
+- [x] Release readiness workflow validates tagged builds.
+- [x] Deployment, operations, security, and privacy guidance are documented.
+- [x] Ecosystem adoption proposal is published.
+- [ ] Deploy to an explicitly selected public hosting target with TLS,
+      domain, rate limiting, monitoring, and an accountable operator.
+- [ ] Complete deployment-specific independent security/privacy review.
+- [ ] Record public launch approval and operational ownership.
+
+#### Scope
+The repository is deployment-ready but is not yet running as a live public
+service. A public deployment requires the owner's hosting target, domain/TLS,
+operational owner, publication policy, and review approval. These are not
+assumed or provisioned by this repository. No public launch or partnership is
+claimed.
