@@ -110,4 +110,47 @@ describe("M4 safety analysis", () => {
 
     expect(report.state).toBe("INVALID");
   });
+  it("propagates unsupported dependencies through a chain independent of edge insertion order", () => {
+    const graph = new DependencyGraph();
+    const a = block("10", 1n, 1), b = block("20", 2n, 2), c = block("30", 3n, 3);
+    graph.addBlock(a); graph.addBlock(b); graph.addBlock(c);
+    const edge = (source: BlockNode, dependent: BlockNode) => ({
+      source, dependent,
+      messageIdentifier: {
+        origin: `0x${"1".repeat(40)}` as `0x${string}`,
+        blockNumber: 1n, logIndex: 0, timestamp: 1, chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY" as const,
+      evidenceStatus: "CONFIRMED" as const,
+    });
+    graph.addDependency(edge(b, c));
+    graph.addDependency(edge(a, b));
+    const report = analyzeSafety(graph, [
+      observation(a, { label: "unsafe" }), observation(b), observation(c),
+    ], "safe");
+    expect(report.blocks.find(x => x.block.chainId === "20")?.state).toBe("UNKNOWN");
+    expect(report.blocks.find(x => x.block.chainId === "30")?.state).toBe("UNKNOWN");
+    expect(report.blocks.find(x => x.block.chainId === "30")?.reasons)
+      .toContain("DEPENDENCY_NOT_SUPPORTED");
+  });
+
+  it("reports a self-referential dependency as an unresolved cycle", () => {
+    const graph = new DependencyGraph();
+    const a = block("10", 1n, 1);
+    graph.addBlock(a);
+    graph.addDependency({
+      source: a, dependent: a,
+      messageIdentifier: {
+        origin: `0x${"1".repeat(40)}` as `0x${string}`,
+        blockNumber: 1n, logIndex: 0, timestamp: 1, chainId: a.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+    const report = analyzeSafety(graph, [observation(a)], "safe");
+    expect(report.blocks[0]?.state).toBe("UNKNOWN");
+    expect(report.blocks[0]?.reasons).toContain("CYCLE_REQUIRES_PROTOCOL_RESOLUTION");
+    expect(report.incidents.some(x => x.type === "DEPENDENCY_CYCLE")).toBe(true);
+  });
+
 });
