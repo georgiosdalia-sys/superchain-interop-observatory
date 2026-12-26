@@ -50,7 +50,9 @@ function observer(readers: Record<string, RpcReader>) {
     ],
   }, url => {
     const id = url.includes("rpc-a") ? "provider-a" : "provider-b";
-    return readers[id];
+    const selected = readers[id];
+    if (!selected) throw new Error(`Missing test reader: ${id}`);
+    return selected;
   });
 }
 
