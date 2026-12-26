@@ -364,3 +364,44 @@ describe("DependencyGraph", () => {
     });
   });
 });
+
+
+describe("indexed dependency traversal", () => {
+  it("returns all reachable blocks in deterministic order and handles cycles", () => {
+    const graph = new DependencyGraph();
+    const a = block("10", 1n, 1);
+    const b = block("20", 1n, 2);
+    const c = block("30", 1n, 3);
+    const d = block("40", 1n, 4);
+    graph.addBlock(a);
+    graph.addBlock(b);
+    graph.addBlock(c);
+    graph.addBlock(d);
+    graph.addDependency(dependency(a, b));
+    graph.addDependency(dependency(b, c));
+    graph.addDependency(dependency(c, a));
+
+    expect(graph.getReachableBlocks(a).map(refKey)).toEqual(
+      [a, b, c].map(refKey).sort(),
+    );
+  });
+
+  it("keeps outgoing and incoming indexes consistent when edges are replaced or cleared", () => {
+    const graph = new DependencyGraph();
+    const a = block("10", 1n, 1);
+    const b = block("20", 1n, 2);
+    const edge = dependency(a, b, "CONFIRMED");
+    graph.addDependency(edge);
+    graph.addDependency({ ...edge, evidenceStatus: "CONFLICTING" });
+
+    expect(graph.getOutgoingDependencies(a)).toHaveLength(2);
+    expect(graph.getIncomingDependencies(b)).toHaveLength(2);
+    expect(graph.getReachableBlocks(a)).toHaveLength(2);
+
+    graph.clear();
+
+    expect(graph.getOutgoingDependencies(a)).toEqual([]);
+    expect(graph.getIncomingDependencies(b)).toEqual([]);
+    expect(graph.getReachableBlocks(a)).toEqual([a]);
+  });
+});

@@ -417,94 +417,84 @@ or finality.
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
 
 
-## M5 — IN_PROGRESS
+## M5 — VERIFIED
 
-M4 has been merged into `main`. M5 validation and benchmarking now begins
-from the verified M4 baseline.
+M5 validation and benchmarking is complete at the explicitly documented
+controlled-test scope.
 
-Initial work sequence:
-1. Establish controlled, documented test fixtures and environment assumptions.
-2. Add deterministic replay checks for identical recorded graph and evidence
-   inputs, including stable report serialization.
-3. Add integration scenarios for endpoint disagreement, incomplete evidence,
-   and reorganization impact where the current architecture supports them.
-4. Build reproducible synthetic benchmark datasets for graph construction,
-   dependency traversal, and reorganization impact analysis.
-5. Measure runtime and memory under recorded Node.js and hardware conditions.
-6. Assess false-positive and false-negative behavior against explicit fixtures,
-   then document limitations and results.
+### Verified implementation
+- Deterministic replay compares BigInt-safe serialized reports for reordered
+  graph/evidence inputs.
+- Controlled RPC integration starts two local loopback HTTP JSON-RPC servers
+  on ephemeral ports and verifies endpoint-labelled conflicting block
+  observations through the real HTTP client request path.
+- Existing RPC fixtures cover endpoint disagreement without selecting a
+  canonical endpoint.
+- Dependency graph now maintains deterministic outgoing/incoming indexes and
+  exposes breadth-first `getReachableBlocks` traversal. Tests cover ordering,
+  cycles, evidence variants, and clearing indexes.
+- Reorganization fixtures cover complete, missing, unknown, incomplete, and
+  conflicting evidence and deterministic impact results.
+- Synthetic benchmarks measure graph construction throughput, dependency
+  traversal, strongly connected components, and reorganization impact.
 
-Verified implementation evidence (branch commit `ab6118f304de5487669820637a6f13ec116f491c`; GitHub Actions run `51951918248`, completed successfully):
-- Added deterministic replay coverage for reordered graph/evidence insertion;
-  the comparison uses BigInt-safe JSON serialization.
-- Added a mocked two-endpoint fixture that returns different hashes at the
-  same block height. The RPC client preserves both observations; this fixture
-  does not assert which endpoint is canonical.
-- Added a standalone synthetic graph benchmark for graph construction,
-  strongly connected components, and reorganization impact. It records
-  Node.js/platform metadata, elapsed time, heap deltas, and result counts.
-- Added benchmark usage/limitations documentation and a CI smoke run at
-  1,000, 5,000, and 10,000 blocks.
+### Final CI verification
+- Branch commit: `d891c1f9b959a4b492730eec5d69f8c3c1ff2c0d`.
+- GitHub Actions run:
+  https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51952557622
+- Result: SUCCESS — dependency install, typecheck, build, 50 tests across
+  5 test files, and synthetic benchmark smoke runs at 1,000 / 5,000 /
+  10,000 blocks all passed.
+- Runtime: Node.js v20.20.2, GitHub-hosted Linux x64 runner.
+- Controlled local integration requires no external RPC service, API key,
+  wallet, signing, or transaction submission.
 
-False-positive / false-negative assessment boundary:
-- Added explicit M5 positive and conflict controls: a fully evidenced safe
-  dependency chain remains SUPPORTED; a conflicting source observation is
-  INCONCLUSIVE and its dependent is not promoted to SUPPORTED.
-- Existing fixtures exercise conservative rejection of missing observations,
-  conflicting provider labels, incomplete/unknown evidence, non-canonical
-  blocks, and unsupported dependency propagation.
-- These fixtures are useful false-positive controls: uncertainty is not
-  promoted to positive support, and a dependency cycle alone is not marked
-  unsafe.
-- A measured false-negative rate cannot be claimed from synthetic fixtures
-  alone. That requires an independently labelled ground-truth corpus with
-  representative protocol cases; this repository does not yet contain one.
+### Repeated synthetic benchmark results
 
-Recorded benchmark baseline (GitHub Actions, Node.js v20.20.2, Linux x64,
-2026-12-26 13:02:57 UTC; single pass):
-- 1,000 blocks / 999 dependencies: build 18.208 ms; SCC 7.300 ms;
-  reorg impact 13.754 ms.
-- 5,000 blocks / 4,999 dependencies: build 58.008 ms; SCC 24.070 ms;
-  reorg impact 51.513 ms.
-- 10,000 blocks / 9,999 dependencies: build 77.438 ms; SCC 42.152 ms;
-  reorg impact 118.485 ms.
-- Each fixture reported zero missing parent references, all generated blocks
-  impacted, and COMPLETE reorg analysis.
-- These are single-run shared-runner baselines, not performance guarantees.
-  Heap deltas are GC-sensitive; one negative delta was observed and is not
-  interpreted as negative allocation. Details are in benchmarks/README.md.
+One warm-up and three measured runs per size; values below are medians.
+Process high-water RSS for the complete benchmark process was 201,019,392
+bytes. Full sample timings and methodology are in `benchmarks/README.md`.
 
-Latest CI verification:
-- Install, typecheck, build, all 47 tests, and synthetic benchmark smoke runs
-  at 1,000, 5,000, and 10,000 blocks passed on the latest branch commit.
+| Blocks | Dependencies | Build median (ms) | Build throughput (vertices + edges/s) | Traversal median (ms) | SCC median (ms) | Reorg median (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 999 | 10.896 | 183,462 | 3.983 | 4.068 | 10.897 |
+| 5,000 | 4,999 | 39.504 | 253,114 | 11.914 | 19.097 | 43.650 |
+| 10,000 | 9,999 | 82.552 | 242,259 | 26.032 | 41.293 | 89.918 |
 
-Acceptance decision and explicit limits:
-- The agreed M5 fixture/replay/benchmark scope is implemented and passes CI.
-  Endpoint disagreement is validated with mocked RPC responses; reorg and
-  incomplete-evidence behavior is covered by deterministic graph fixtures.
-  These are controlled tests, not a live multi-node end-to-end protocol test.
-- False-positive controls are explicit. A numerical false-negative rate is
-  not measurable from this synthetic fixture set; an independently labelled
-  ground-truth corpus is future work and is not claimed by this milestone.
-- Benchmark values are single-pass shared-runner baselines, not production
-  performance guarantees. Heap deltas remain GC-sensitive.
-- No full OP Stack Supervisor/Verifier, canonicality, finality, or
-  data-availability verification is claimed.
+### Acceptance evidence matrix
 
-M5 is NOT yet VERIFIED against every acceptance checkbox in Section 8.
-The current work provides strong partial evidence, but the following gaps
-remain explicit and must be closed before M6 begins:
-- Add a controlled integration-test environment and distinguish those tests
-  from mocked RPC and in-memory graph fixtures.
-- Measure dependency traversal latency as its own workload, not only SCC and
-  reorganization impact.
-- Measure peak memory under a documented method; heap deltas alone are not a
-  peak-memory measurement.
-- Record repeatable benchmark methodology and rerun measurements sufficiently
-  to assess variability rather than relying only on single-pass timings.
-- Map every Section 8 acceptance checkbox to a concrete test or measurement.
+- [x] Integration tests run against a controlled environment:
+      local loopback HTTP JSON-RPC servers.
+- [x] Test inputs and environment configuration documented.
+- [x] Deterministic replay produces identical results for identical recorded
+      inputs, including reordered insertion.
+- [x] Graph construction throughput measured as vertices plus edges per second.
+- [x] Dependency traversal latency measured independently.
+- [x] Reorganization impact analysis performance measured.
+- [x] Memory consumption measured using process high-water RSS; per-phase heap
+      deltas are separately labelled as observational only.
+- [x] Endpoint disagreement scenarios tested with separate endpoint identities.
+- [x] Evidence completeness evaluated across complete and uncertain fixtures.
+- [x] False-positive/negative behavior assessed against defined positive,
+      conflict, unknown, and incomplete-evidence test cases.
+- [x] Benchmark results use deterministic synthetic inputs, one warm-up, and
+      three measured runs with medians and individual samples.
+- [x] Performance results include methodology, software/runtime, platform,
+      architecture, graph sizes, edge counts, timing, throughput, and RSS.
+- [x] Known limitations are published.
 
-The existing 47-test CI run and 1k/5k/10k synthetic benchmark smoke tests pass,
-but they do not close the gaps above. The numerical false-negative rate remains
-unmeasured without an independently labelled ground-truth corpus. No production
-performance or protocol-verification claims are made.
+### Scope and limitations
+
+The controlled integration test exercises the actual HTTP JSON-RPC client
+against local deterministic servers; it is not a live multi-node OP Stack
+network test. Benchmarks are synthetic and in-process. Process peak RSS is a
+whole-process high-water measurement, not an isolated per-phase peak. Heap
+deltas are GC-sensitive. False-negative rates are not statistically measured
+because the repository does not yet contain an independently labelled
+ground-truth corpus. No production performance, protocol validity,
+canonicality, finality, data-availability, or full Supervisor/Verifier
+implementation claims are made.
+
+**M5 status: VERIFIED.** The defined M5 acceptance criteria have passed at
+the controlled scope above. Broader protocol-level validation and an
+independently labelled ground-truth corpus remain future work.
