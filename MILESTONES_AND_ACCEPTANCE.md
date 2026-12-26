@@ -819,70 +819,64 @@ safety, or finality from node agreement.
 
 ### M10 — Predictive Outcome Intelligence (VERIFIED)
 
-Objective: derive evidence-bounded trend intelligence from timestamped M9
-network observations, without claiming probabilities or protocol outcomes.
+Objective: derive evidence-bounded forecasts and trend intelligence from
+validated M9 simulation and timestamped operational observations.
 
-#### Implemented in this branch
+#### Delivered
 - Convert M9 network simulation reports into timestamped operational metric
   snapshots (dropped deliveries, offline nodes, divergent/unconverged chains,
   successful deliveries).
-- Build deterministic metric histories with unique snapshot/metric IDs,
+- Build deterministic metric histories with source snapshot provenance,
   stable timestamp ordering, and fixed metric definitions.
 - Generate one-horizon linear least-squares extrapolations for histories with
   at least three complete, strictly increasing observations.
 - Classify trends using explicit caller-declared metric direction and slope
-  tolerance.
-- Preserve source snapshot IDs, history bounds, forecast horizon, trend
-  explanation, and empirical residual envelope.
+  tolerance; neutral metrics are not labelled adverse.
+- Preserve forecast horizon, trend explanation, slope, and empirical residual
+  envelope. The envelope is not a statistical confidence interval.
 - Incomplete, conflicting, future-dated, duplicate-timestamp, or invalid
-  observations block forecasting.
+  observations block definitive forecasting.
+- Add rolling-origin, one-step-ahead backtesting with mean and maximum
+  absolute forecast error.
+- Add caller-defined forecast error acceptance bounds.
+- Add fixed-window mean-shift drift diagnostics with explicit thresholds.
+- Summarize deteriorating trends without probability estimates or numeric
+  risk scores.
 
 #### Acceptance
 - [x] M9 network reports can be converted into timestamped metric snapshots.
 - [x] Metric histories are deterministic and preserve source provenance.
 - [x] Forecasts require at least three complete observations.
 - [x] Metric direction is explicit; neutral metrics are not labelled adverse.
-- [x] Future-dated and non-finite observations cannot produce a forecast.
+- [x] Future-dated, non-finite, incomplete, conflicting, or duplicate-time
+      observations cannot produce a definitive forecast.
 - [x] Alternative metric trends are summarized without probability or risk scores.
 - [x] Tests cover improving, deteriorating, stable/neutral, incomplete,
       conflicting, duplicate, and future-dated evidence.
-- [x] Forecast methodology and limitations are documented.
-- [x] Final CI and scope review passed for the implementation commit.
-
-#### Final CI verification
-- Implementation commit: `224ac256eab8a4dd79c7873914301ca65705a3be`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956848260
-- Result: SUCCESS — install, typecheck, build, 125 tests across 16 files, and
-  graph/network benchmark smoke tests passed.
-
-#### Final CI verification
-- Final documentation/implementation head: `296110546d22ed217b7ccc86488c988234ed3174`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956958490
-- Result: SUCCESS — install, typecheck, build, 125 tests across 16 files, and
-  graph/network benchmark smoke tests passed.
-
 - [x] Rolling-origin backtest, error-bound evaluation, and drift diagnostics
       are implemented and tested.
-- [x] Forecast methodology and limitations document rolling backtesting and
-      caller-defined drift/error thresholds.
+- [x] Forecast methodology, empirical residual limits, backtesting, and drift
+      diagnostics are documented.
+- [x] Final CI and scope review passed.
 
-#### Additional validation CI
-- PR #16 head: `71ebcf8472c8f1d30b79163c93b615efcb99be42`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51957547728
+#### Final verification
+- Core M10 PR #14 merged to `main` as commit
+  `2a3696850a35e576ec1b72b32469b1d1538b6f10`.
+- Core M10 CI run `51957064380`: SUCCESS — 125 tests across 16 files,
+  typecheck, build, and graph/network benchmark smoke tests passed.
+- M10 validation enhancement PR #16 merged to `main` as commit
+  `fd2b915cd87220772b9c2c74545969fe8c3f985c`.
+- Final M10 validation CI run:
+  https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51957646903
 - Result: SUCCESS — install, typecheck, build, 128 tests across 16 files,
   graph benchmark, and network benchmark smoke tests passed.
 
-#### Final CI verification
-- PR #14 merged to `main` as commit `2a3696850a35e576ec1b72b32469b1d1538b6f10`.
-- GitHub Actions run `51957064380`: SUCCESS — install, typecheck, build,
-  125 tests across 16 files, and graph/network benchmark smoke tests passed.
-
 #### Scope
 M10 forecasts operational metrics from supplied histories using linear
-extrapolation. It does not estimate event probabilities, predict reorganization
-occurrence, forecast canonical chain state, or establish protocol safety,
-validity, canonicality, or finality. Empirical residual ranges are not
-statistical confidence intervals; synthetic simulation data is not production
+extrapolation, rolling-origin backtesting, and transparent drift diagnostics.
+It does not estimate event probabilities, predict reorganization occurrence,
+forecast canonical chain state, or establish protocol safety, validity,
+canonicality, or finality. Synthetic simulation data is not production
 historical evidence.
 
 ### M11 — Open Standard & External Integrations (PLANNED)
