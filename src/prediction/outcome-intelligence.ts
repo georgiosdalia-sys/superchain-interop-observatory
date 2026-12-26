@@ -186,6 +186,7 @@ function forecastSeries(
   series: OutcomeMetricSeries,
   horizonMs: number,
   epsilon: number,
+  asOfMs?: number,
 ): OutcomeForecast {
   const points = [...series.points].sort((a, b) => a.timestampMs - b.timestampMs);
   const base = {
@@ -212,6 +213,9 @@ function forecastSeries(
   };
   if (points.length < 3) {
     return { ...base, evidenceStatus: "INCOMPLETE", explanation: "At least three observations are required." };
+  }
+  if (asOfMs !== undefined && points.some(point => point.timestampMs > asOfMs)) {
+    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Future-dated observations cannot be used for a forecast." };
   }
   if (points.some(point => point.evidenceStatus !== "COMPLETE")) {
     const status = points.some(point => point.evidenceStatus === "CONFLICTING")
@@ -298,7 +302,7 @@ export function generateOutcomeIntelligence(
 
   const forecasts = [...input.series]
     .sort((a, b) => a.key.localeCompare(b.key))
-    .map(series => forecastSeries(series, input.horizonMs, epsilon));
+    .map(series => forecastSeries(series, input.horizonMs, epsilon, input.generatedAtMs));
   const deterioratingCount = forecasts.filter(item => item.trend === "DETERIORATING").length;
   const sufficient = forecasts.some(item => item.evidenceStatus === "COMPLETE" && item.trend !== "INDETERMINATE");
   const overallSignal = !sufficient
@@ -389,7 +393,7 @@ export function backtestOutcomeForecast(
     const forecast = forecastSeries({
       ...series,
       points: training,
-    }, horizon, 0.000001);
+    }, horizon, 0.000001, next.timestampMs);
     if (forecast.forecastValue === null) continue;
     const signedError = forecast.forecastValue - next.value;
     windows.push({
@@ -498,8 +502,9 @@ export function detectOutcomeDrift(
     recentPointCount: 0,
   };
   if (points.length < input.windowSize * 2 ||
-      points.some(point => point.evidenceStatus !== "COMPLETE" ||
-        !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs))) {
+      points.some((point, index) => point.evidenceStatus !== "COMPLETE" ||
+        !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs) ||
+        (index > 0 && point.timestampMs <= points[index - 1]!.timestampMs))) {
     return { ...base, status: "INSUFFICIENT_EVIDENCE" };
   }
   const baseline = points.slice(0, input.windowSize);
