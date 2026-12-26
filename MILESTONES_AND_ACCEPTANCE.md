@@ -417,7 +417,7 @@ or finality.
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
 
 
-## M5 — VERIFIED
+## M5 — IN_PROGRESS
 
 M4 has been merged into `main`. M5 validation and benchmarking now begins
 from the verified M4 baseline.
@@ -491,7 +491,20 @@ Acceptance decision and explicit limits:
 - No full OP Stack Supervisor/Verifier, canonicality, finality, or
   data-availability verification is claimed.
 
-M5 acceptance criteria are VERIFIED at the documented scope and limitations.
-  Any broader protocol-level validation or independently measured error rates
-  require a separate future milestone. Synthetic benchmarks are not production
-  performance claims.
+M5 is NOT yet VERIFIED against every acceptance checkbox in Section 8.
+The current work provides strong partial evidence, but the following gaps
+remain explicit and must be closed before M6 begins:
+- Add a controlled integration-test environment and distinguish those tests
+  from mocked RPC and in-memory graph fixtures.
+- Measure dependency traversal latency as its own workload, not only SCC and
+  reorganization impact.
+- Measure peak memory under a documented method; heap deltas alone are not a
+  peak-memory measurement.
+- Record repeatable benchmark methodology and rerun measurements sufficiently
+  to assess variability rather than relying only on single-pass timings.
+- Map every Section 8 acceptance checkbox to a concrete test or measurement.
+
+The existing 47-test CI run and 1k/5k/10k synthetic benchmark smoke tests pass,
+but they do not close the gaps above. The numerical false-negative rate remains
+unmeasured without an independently labelled ground-truth corpus. No production
+performance or protocol-verification claims are made.
