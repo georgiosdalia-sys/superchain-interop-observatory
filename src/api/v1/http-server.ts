@@ -13,8 +13,11 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
   });
-  response.end(JSON.stringify(body, (_key, value) =>
+  response.end(response.req.method === "HEAD" ? undefined : JSON.stringify(body, (_key, value) =>
     typeof value === "bigint" ? value.toString() : value,
   ));
 }
@@ -52,6 +55,9 @@ async function handleRequest(
         "content-type": asset.contentType,
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
       });
       response.end(method === "HEAD" ? undefined : content);
     } catch {
@@ -66,6 +72,9 @@ async function handleRequest(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
         "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
       response.end(method === "HEAD" ? undefined : html);
@@ -77,6 +86,14 @@ async function handleRequest(
   const collectionPath = "/api/v1/resilience-passports";
   if (url.pathname === "/healthz") {
     sendJson(response, 200, { status: "ok", apiVersion: "v1" });
+    return;
+  }
+  if (url.pathname === "/readyz") {
+    sendJson(response, 200, {
+      status: "ready",
+      apiVersion: "v1",
+      passportCount: readModel.listPassports({ limit: 100 }).total,
+    });
     return;
   }
   if (url.pathname === collectionPath) {
