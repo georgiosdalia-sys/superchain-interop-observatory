@@ -157,4 +157,72 @@ describe("resilience simulation", () => {
       }],
     }])).toThrow("not present");
   });
+
+  it("keeps conflicting dependency evidence unresolved", () => {
+    const { graph, source, dependent } = fixture();
+    const report = runResilienceSimulation([{
+      id: "conflicting-edge",
+      description: "Endpoint observations conflict for a dependency",
+      graph: graph.snapshot(),
+      hypotheticalReorgedBlocks: [source],
+      faults: [{
+        type: "ALTER_DEPENDENCY_EVIDENCE",
+        source,
+        dependent,
+        messageLogIndex: 0,
+        evidenceStatus: "CONFLICTING",
+      }],
+    }]);
+
+    expect(report.results[0]?.projection.status).toBe("UNRESOLVED");
+    expect(report.results[0]?.preflight.uncertainDependencies[0]?.evidenceStatus).toBe("CONFLICTING");
+    expect(report.results[0]?.preflight.impactedBlocks).toHaveLength(1);
+  });
+
+  it("propagates a hypothetical parent-chain reorganization through confirmed cross-chain dependencies", () => {
+    const graph = new DependencyGraph();
+    const root = block("10", 100n, 10);
+    const child = { ...block("10", 101n, 11), parentHash: hash(10) };
+    const dependent = block("20", 200n, 20);
+    graph.addBlock(root);
+    graph.addBlock(child);
+    graph.addBlock(dependent);
+    graph.addDependency(edge(child, dependent, 0));
+
+    const report = runResilienceSimulation([{
+      id: "parent-chain-reorg",
+      description: "Hypothetical source ancestor reorganization",
+      graph: graph.snapshot(),
+      hypotheticalReorgedBlocks: [root],
+    }]);
+
+    expect(report.results[0]?.projection.status).toBe("CONDITIONAL_IMPACT");
+    expect(report.results[0]?.preflight.impactedBlocks).toHaveLength(3);
+    expect(report.results[0]?.preflight.confirmedDependencies).toHaveLength(1);
+  });
+
+  it("handles combined observation loss and dependency uncertainty conservatively", () => {
+    const { graph, source, dependent, downstream } = fixture();
+    const report = runResilienceSimulation([{
+      id: "combined-faults",
+      description: "Missing downstream observation plus uncertain dependency evidence",
+      graph: graph.snapshot(),
+      hypotheticalReorgedBlocks: [source],
+      faults: [
+        { type: "REMOVE_BLOCK_EVIDENCE", block: downstream },
+        {
+          type: "ALTER_DEPENDENCY_EVIDENCE",
+          source,
+          dependent,
+          messageLogIndex: 0,
+          evidenceStatus: "UNKNOWN",
+        },
+      ],
+    }]);
+
+    expect(report.results[0]?.projection.status).toBe("UNRESOLVED");
+    expect(report.results[0]?.preflight.evidenceCompleteness).toBe("INCOMPLETE");
+    expect(report.results[0]?.preflight.uncertaintyReasons.length).toBeGreaterThan(0);
+  });
+
 });
