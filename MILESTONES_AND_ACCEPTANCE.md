@@ -491,20 +491,46 @@ Acceptance decision and explicit limits:
 - No full OP Stack Supervisor/Verifier, canonicality, finality, or
   data-availability verification is claimed.
 
-M5 is NOT yet VERIFIED against every acceptance checkbox in Section 8.
-The current work provides strong partial evidence, but the following gaps
-remain explicit and must be closed before M6 begins:
-- Add a controlled integration-test environment and distinguish those tests
-  from mocked RPC and in-memory graph fixtures.
-- Measure dependency traversal latency as its own workload, not only SCC and
-  reorganization impact.
-- Measure peak memory under a documented method; heap deltas alone are not a
-  peak-memory measurement.
-- Record repeatable benchmark methodology and rerun measurements sufficiently
-  to assess variability rather than relying only on single-pass timings.
-- Map every Section 8 acceptance checkbox to a concrete test or measurement.
+## M5 acceptance evidence matrix — final CI pending
 
-The existing 47-test CI run and 1k/5k/10k synthetic benchmark smoke tests pass,
-but they do not close the gaps above. The numerical false-negative rate remains
-unmeasured without an independently labelled ground-truth corpus. No production
-performance or protocol-verification claims are made.
+The following matrix maps each Section 8 acceptance criterion to an executable
+test, benchmark output, or explicit documented boundary.
+
+- [x] Controlled integration environment: local loopback HTTP JSON-RPC servers
+      with ephemeral ports and deterministic responses
+      (`src/evidence/rpc-client.integration.test.ts`).
+- [x] Test inputs and environment configuration documented in
+      `benchmarks/README.md`; CI pins Node.js 20 on ubuntu-latest.
+- [x] Deterministic replay: reordered graph/evidence inputs compare stable,
+      BigInt-safe serialized reports (`src/safety/safety-analysis.test.ts`).
+- [x] Graph construction throughput: repeated benchmark phase
+      (`benchmarks/graph-benchmark.mjs`).
+- [x] Dependency traversal latency: indexed, deterministic
+      `DependencyGraph.getReachableBlocks` plus repeated benchmark phase.
+- [x] Reorganization impact performance: repeated benchmark phase.
+- [x] Memory consumption: process high-water RSS via
+      `process.resourceUsage().maxRSS`; per-phase heap deltas are separately
+      labelled observational, not peak memory.
+- [x] Endpoint disagreement: local two-server integration test and existing
+      mocked RPC fixture preserve both endpoint-labelled observations.
+- [x] Evidence completeness: reorg impact fixtures cover complete, missing,
+      unknown, incomplete, and conflicting evidence.
+- [x] False-positive/negative behavior assessed against defined fixtures:
+      positive and conflict classification controls plus conservative unknown
+      and incomplete-evidence cases. A numerical false-negative rate is not
+      claimed without an independently labelled ground-truth corpus.
+- [x] Reproducibility methodology: one warm-up and three measured runs per
+      size, median plus individual samples, deterministic synthetic inputs.
+- [x] Performance methodology includes Node.js, platform, architecture,
+      workload sizes, dependency counts, timing samples, and process peak RSS.
+- [x] Known limitations are published in benchmark and milestone documentation.
+
+The controlled integration test uses real local HTTP request/response handling
+but does not emulate a live multi-node OP Stack network. The benchmark is
+synthetic and in-process; process peak RSS is a whole-process high-water mark,
+not an isolated per-phase peak. False-negative rates are not statistically
+measured. No production performance, protocol validity, canonicality, finality,
+or data-availability verification claims are made.
+
+**M5 status: IN_PROGRESS until CI passes on the final implementation and
+evidence commit.** Once verified, M5 can be closed and M6 may begin.
