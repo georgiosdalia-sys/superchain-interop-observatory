@@ -798,7 +798,7 @@ availability, and divergent observations.
 - [x] Invalid topology and unknown event references are rejected.
 - [x] Simulation boundaries and assumptions are documented.
 - [x] Network-scale synthetic benchmark and CI smoke test are implemented.
-- [ ] Add scenario replay export/import fixtures and recovery-after-partition
+- [x] Add scenario replay export/import fixtures and recovery-after-partition
       validation.
 - [ ] Final CI and scope review before M9 can be VERIFIED.
 
