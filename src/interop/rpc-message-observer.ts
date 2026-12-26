@@ -66,7 +66,7 @@ export async function collectExecutingMessageLogs(
   const eventTopic = keccak256(new TextEncoder().encode(EXECUTING_MESSAGE_SIGNATURE));
   const endpoints = await Promise.all([...config.endpoints]
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map(async endpoint: MessageRpcEndpoint): Promise<MessageEndpointStatus> => {
+    .map(async (endpoint: MessageRpcEndpoint): Promise<MessageEndpointStatus> => {
       const observedAt = new Date().toISOString();
       try {
         const client = new ReadOnlyRpcClient(endpoint.url);
