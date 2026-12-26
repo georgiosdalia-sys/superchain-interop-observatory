@@ -50,6 +50,7 @@ export async function observeConfiguredBlock(
   blockTag: string,
   rawConfig = process.env.SIO_OBSERVATION_CHAINS_JSON,
 ): Promise<BlockObservationLookup> {
+  const normalizedBlockTag = validateBlockTag(blockTag);
   const configs = parseConfigurations(rawConfig);
   if (configs.length === 0) return { status: "NOT_CONFIGURED" };
   const config = configs.find(item => {
@@ -66,7 +67,7 @@ export async function observeConfiguredBlock(
     };
   }
   const observation = await new MultiEndpointBlockObserver(config).observeBlock(
-    validateBlockTag(blockTag),
+    normalizedBlockTag,
   );
   return { status: "OBSERVED", observation };
 }
