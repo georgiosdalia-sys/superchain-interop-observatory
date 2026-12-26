@@ -34,12 +34,29 @@ export interface SerializedDependency {
   evidenceStatus: EvidenceStatus;
 }
 
+export interface SerializedEvidenceObservation {
+  endpointId: string;
+  endpointIdentity: string;
+  requestedBlock: string;
+  observedAt: string;
+  status: "OBSERVED" | "MISSING_BLOCK" | "ERROR";
+  errorCode?: "CHAIN_ID_MISMATCH" | "RPC_ERROR";
+  block?: {
+    chainId: string;
+    blockNumber: string;
+    blockHash: `0x${string}`;
+    parentHash: `0x${string}`;
+    timestamp: number;
+  };
+}
+
 export interface SioEvidenceBundle {
   bundleType: typeof SIO_EVIDENCE_BUNDLE_TYPE;
   schemaVersion: typeof SIO_EVIDENCE_BUNDLE_VERSION;
   bundleId: string;
   createdAt: string;
   provenance: EvidenceBundleProvenance;
+  observations: SerializedEvidenceObservation[];
   graph: {
     blocks: Array<{
       chainId: string;
@@ -58,6 +75,7 @@ export interface CreateEvidenceBundleInput {
   createdAt: string;
   provenance: EvidenceBundleProvenance;
   graph: DependencyGraphSnapshot;
+  observations?: readonly SerializedEvidenceObservation[];
   limitations?: readonly string[];
 }
 
@@ -108,6 +126,11 @@ function canonicalizeEvidenceBundle(bundle: SioEvidenceBundle): SioEvidenceBundl
   return {
     ...bundle,
     provenance: { ...bundle.provenance },
+    observations: [...bundle.observations].sort((a, b) =>
+      BigInt(a.requestedBlock) === BigInt(b.requestedBlock)
+        ? a.endpointId.localeCompare(b.endpointId)
+        : BigInt(a.requestedBlock) < BigInt(b.requestedBlock) ? -1 : 1,
+    ),
     graph: {
       blocks: [...bundle.graph.blocks].sort((a, b) => compareBlock(a, b)),
       dependencies: [...bundle.graph.dependencies].sort((a, b) =>
@@ -173,6 +196,15 @@ export function createEvidenceBundle(
         ? { sourceEndpoint: sanitizeSourceEndpoint(input.provenance.sourceEndpoint) }
         : {}),
     },
+    observations: [...(input.observations ?? [])].map(observation => ({
+      ...observation,
+      observedAt: new Date(observation.observedAt).toISOString(),
+      ...(observation.block ? { block: { ...observation.block } } : {}),
+    })).sort((a, b) =>
+      BigInt(a.requestedBlock) === BigInt(b.requestedBlock)
+        ? a.endpointId.localeCompare(b.endpointId)
+        : BigInt(a.requestedBlock) < BigInt(b.requestedBlock) ? -1 : 1,
+    ),
     graph: { blocks, dependencies },
     limitations: [...new Set(input.limitations ?? [
       "This bundle contains observations and derived graph evidence, not protocol truth.",
@@ -219,6 +251,39 @@ export function validateEvidenceBundle(value: unknown): EvidenceBundleValidation
   }
 
   const graph = isRecord(bundle.graph) ? bundle.graph : null;
+  if (!Array.isArray(bundle.observations)) {
+    errors.push("Observations must be an array");
+  } else {
+    for (const [index, rawObservation] of bundle.observations.entries()) {
+      if (!isRecord(rawObservation) ||
+          typeof rawObservation.endpointId !== "string" || !rawObservation.endpointId.trim() ||
+          typeof rawObservation.endpointIdentity !== "string" || !rawObservation.endpointIdentity.trim() ||
+          typeof rawObservation.requestedBlock !== "string" ||
+          !/^(0|[1-9][0-9]*)$/.test(rawObservation.requestedBlock) ||
+          typeof rawObservation.observedAt !== "string" ||
+          !Number.isFinite(Date.parse(rawObservation.observedAt)) ||
+          !["OBSERVED", "MISSING_BLOCK", "ERROR"].includes(String(rawObservation.status))) {
+        errors.push("Invalid observation at index " + index);
+        continue;
+      }
+      if (rawObservation.status === "OBSERVED") {
+        const observedBlock = rawObservation.block;
+        if (!isRecord(observedBlock) ||
+            !validBlockRef(observedBlock) ||
+            typeof observedBlock.parentHash !== "string" ||
+            !/^0x[0-9a-f]{64}$/i.test(observedBlock.parentHash) ||
+            typeof observedBlock.timestamp !== "number" ||
+            !Number.isFinite(observedBlock.timestamp)) {
+          errors.push("Observed block is invalid at index " + index);
+        }
+      }
+      if (rawObservation.status === "ERROR" &&
+          !["CHAIN_ID_MISMATCH", "RPC_ERROR"].includes(String(rawObservation.errorCode))) {
+        errors.push("Error observation requires a recognized error code at index " + index);
+      }
+    }
+  }
+
   if (!graph || !Array.isArray(graph.blocks) || !Array.isArray(graph.dependencies)) {
     errors.push("Graph blocks and dependencies are required arrays");
   } else {
