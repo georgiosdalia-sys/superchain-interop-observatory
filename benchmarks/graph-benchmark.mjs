@@ -11,7 +11,7 @@ function block(index) {
     chainId: index % 2 === 0 ? "10" : "20",
     blockNumber: BigInt(index),
     blockHash: hash(index + 1),
-    parentHash: index % 2 === 0 ? ZERO_HASH : hash(index),
+    parentHash: index < 2 ? ZERO_HASH : hash(index - 1),
     timestamp: index,
   };
 }
