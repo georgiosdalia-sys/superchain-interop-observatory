@@ -716,10 +716,58 @@ chaos-testing network. It does not estimate event probabilities, control
 sequencers, submit transactions, or establish protocol validity, canonicality,
 or finality.
 
-### M8 — Public Observatory, Resilience Passport & Developer API (PLANNED)
+### M8 — Public Observatory, Resilience Passport & Developer API (VERIFIED)
 
-Objective: publish an evidence-backed public Observatory, Reliability/
-Resilience Passports, and a documented Developer API.
+Objective: deliver a versioned public-safe Resilience Passport, a read-only
+Developer API, and a browser-based Observatory presentation.
+
+#### Delivered
+- Versioned `SIO_RESILIENCE_PASSPORT` schema v1.0.0 generated from M5
+  preflight and M6 conditional recovery reports.
+- Passport preserves subject chains/blocks, scenario provenance, evidence
+  completeness, confirmed/uncertain exposure counts, findings references,
+  conditional projection, guidance, assumptions, and limitations.
+- No arbitrary reliability score or unsupported SAFE label is exposed.
+- Read-only HTTP API supports health, passport list, chain filtering,
+  deterministic ordering, bounded pagination, and passport detail.
+- GET/HEAD-only surface; write methods return 405; invalid queries return 400;
+  missing records/routes return 404.
+- Public browser dashboard renders passport data, chain filtering, evidence,
+  assumptions, and limitations using text-only DOM insertion.
+- External same-origin assets and restrictive Content Security Policy.
+- Startup validates the configured versioned passport dataset and binds to
+  localhost by default.
+- OpenAPI 3.1 contract and local operation/security documentation.
+
+#### Acceptance
+- [x] Passport schema is explicitly versioned.
+- [x] Public passport retains evidence provenance, uncertainty, assumptions,
+      and limitations.
+- [x] No unsupported reliability score, SAFE label, or finality claim is emitted.
+- [x] Read-only list/detail HTTP API is implemented and tested.
+- [x] Pagination and chain filtering are deterministic and bounded.
+- [x] Browser Observatory presentation is implemented and served by the API.
+- [x] OpenAPI contract describes the v1 read-only resources.
+- [x] Tests cover passport creation, schema, defensive copies, filtering,
+      pagination, invalid input, and HTTP behavior.
+- [x] Code-level security/privacy review completed: no write routes, no
+      credential handling, safe text rendering, restrictive CSP, no-store
+      responses, and localhost default binding.
+- [x] Production deployment requirements and publication limitations are
+      documented; no public hosting or live data ingestion is claimed.
+- [x] Final CI and scope review passed.
+
+#### Final verification
+- PR #11 implementation head: `a6259297626195c302aea197622212e253ca8d5b`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51955813017
+- Result: SUCCESS — install, typecheck, build, 104 tests across 14 files, and
+  synthetic graph benchmark smoke test passed.
+
+#### Scope
+M8 delivers a runnable read-only Observatory and API reference implementation.
+It does not claim public hosting, live RPC ingestion, authenticated publishing,
+or production operations. Those deployment/data-pipeline requirements must be
+configured and reviewed before external public exposure.
 
 ### M9 — Resilience Simulation Network (PLANNED)
 

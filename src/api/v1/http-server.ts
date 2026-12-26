@@ -1,0 +1,158 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+
+import {
+  PublicObservatoryReadModel,
+  type PassportListQuery,
+} from "./resilience-passport.js";
+
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+  });
+  response.end(JSON.stringify(body, (_key, value) =>
+    typeof value === "bigint" ? value.toString() : value,
+  ));
+}
+
+function parseInteger(value: string | null, fallback: number): number {
+  if (value === null) return fallback;
+  if (!/^\d+$/.test(value)) throw new Error("Pagination values must be non-negative integers");
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) throw new Error("Pagination value is outside the safe integer range");
+  return parsed;
+}
+
+async function handleRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  readModel: PublicObservatoryReadModel,
+): Promise<void> {
+  const method = request.method ?? "GET";
+  if (method !== "GET" && method !== "HEAD") {
+    response.setHeader("allow", "GET, HEAD");
+    sendJson(response, 405, { error: "METHOD_NOT_ALLOWED", message: "Only GET and HEAD are supported." });
+    return;
+  }
+
+  const url = new URL(request.url ?? "/", "http://localhost");
+  const staticAssets: Record<string, { path: string; contentType: string }> = {
+    "/app.js": { path: "public/app.js", contentType: "text/javascript; charset=utf-8" },
+    "/styles.css": { path: "public/styles.css", contentType: "text/css; charset=utf-8" },
+  };
+  const asset = staticAssets[url.pathname];
+  if (asset) {
+    try {
+      const content = await readFile(resolve(process.cwd(), asset.path));
+      response.writeHead(200, {
+        "content-type": asset.contentType,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      response.end(method === "HEAD" ? undefined : content);
+    } catch {
+      sendJson(response, 404, { error: "ASSET_NOT_FOUND" });
+    }
+    return;
+  }
+  if (url.pathname === "/") {
+    try {
+      const html = await readFile(resolve(process.cwd(), "public/index.html"), "utf8");
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      });
+      response.end(method === "HEAD" ? undefined : html);
+    } catch {
+      sendJson(response, 503, { error: "OBSERVATORY_UI_UNAVAILABLE" });
+    }
+    return;
+  }
+  const collectionPath = "/api/v1/resilience-passports";
+  if (url.pathname === "/healthz") {
+    sendJson(response, 200, { status: "ok", apiVersion: "v1" });
+    return;
+  }
+  if (url.pathname === collectionPath) {
+    try {
+      const query: PassportListQuery = {
+        ...(url.searchParams.has("chainId")
+          ? { chainId: url.searchParams.get("chainId") ?? "" }
+          : {}),
+        limit: parseInteger(url.searchParams.get("limit"), 50),
+        offset: parseInteger(url.searchParams.get("offset"), 0),
+      };
+      sendJson(response, 200, readModel.listPassports(query));
+    } catch (error) {
+      sendJson(response, 400, {
+        error: "INVALID_QUERY",
+        message: error instanceof Error ? error.message : "Invalid query",
+      });
+    }
+    return;
+  }
+
+  const detailPrefix = collectionPath + "/";
+  if (url.pathname.startsWith(detailPrefix)) {
+    let passportId: string;
+    try {
+      passportId = decodeURIComponent(url.pathname.slice(detailPrefix.length));
+    } catch {
+      sendJson(response, 400, { error: "INVALID_PASSPORT_ID" });
+      return;
+    }
+    if (!passportId || passportId.includes("/")) {
+      sendJson(response, 400, { error: "INVALID_PASSPORT_ID" });
+      return;
+    }
+    const passport = readModel.getPassport(passportId);
+    if (!passport) {
+      sendJson(response, 404, { error: "PASSPORT_NOT_FOUND", passportId });
+      return;
+    }
+    sendJson(response, 200, passport);
+    return;
+  }
+
+  sendJson(response, 404, { error: "NOT_FOUND" });
+}
+
+export function createPublicObservatoryServer(
+  readModel: PublicObservatoryReadModel,
+): Server {
+  return createServer((request, response) => {
+    void handleRequest(request, response, readModel).catch(error => {
+      sendJson(response, 500, {
+        error: "INTERNAL_ERROR",
+        message: error instanceof Error ? error.message : "Unexpected error",
+      });
+    });
+  });
+}
+
+export async function listenPublicObservatory(
+  readModel: PublicObservatoryReadModel,
+  port = 0,
+  host = "127.0.0.1",
+): Promise<{ server: Server; address: AddressInfo }> {
+  const server = createPublicObservatoryServer(readModel);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    server.close();
+    throw new Error("Unable to resolve observatory server address");
+  }
+  return { server, address };
+}

@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "benchmark:graph": "npm run build && node benchmarks/graph-benchmark.mjs"
+    "benchmark:graph": "npm run build && node benchmarks/graph-benchmark.mjs",
+    "start:api": "npm run build && node dist/src/api/server.js"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
