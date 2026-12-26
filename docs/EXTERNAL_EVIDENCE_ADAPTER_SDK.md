@@ -38,6 +38,16 @@ be serialized into an evidence bundle.
 
 ## Current integration status
 
-The repository provides the v1 standard, validation, serialization, and
-adapter registry. Provider-specific production adapters and independent
-compatibility certifications are future work.
+The repository provides the v1 standard, validation, serialization, adapter
+registry, a reference HTTP(S) JSON-RPC evidence adapter, and an independent
+JavaScript consumer conformance fixture. Provider-specific production adapters
+and third-party compatibility certifications remain future work.
+
+
+## Reference JSON-RPC adapter
+
+`RpcObservationEvidenceAdapter` collects a bounded block range from configured
+HTTP(S) endpoints, verifies endpoint chain identity and returned block height,
+and preserves each endpoint's observed/missing/error result in the Evidence
+Bundle. The default range limit is 100 blocks per request. Query strings and
+credentials are not included in exported endpoint identities.
