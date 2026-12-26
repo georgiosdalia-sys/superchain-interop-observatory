@@ -24,8 +24,10 @@ components, and reorganization impact.
 
 For each graph size the runner performs one warm-up iteration, excluded from
 the results, followed by three measured iterations. It reports the median
-elapsed time and all three samples for each phase. It records Node.js version,
-platform, architecture, dataset size, dependency count, and result counts.
+elapsed time and all three samples for each phase. Graph construction
+throughput is reported as vertices plus edges processed per second. The output
+records Node.js version, platform, architecture, dataset size, dependency
+count, and result counts.
 
 Memory reporting has two deliberately separate meanings:
 
@@ -55,7 +57,21 @@ network test or a protocol-validity assertion.
 
 ## Recorded CI measurements
 
-The latest successful CI run is recorded in the M5 section of
-`MILESTONES_AND_ACCEPTANCE.md`. It includes three measured iterations per
-size, medians, sample timings, and process peak RSS. These shared-runner
-measurements are baselines, not production performance guarantees.
+GitHub Actions run
+[51952557622](https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51952557622)
+completed successfully on 2026-12-26 13:12:06 UTC, Node.js v20.20.2,
+Linux x64. Each graph size used one warm-up plus three measured runs; timings
+below are medians. Process peak RSS for the complete benchmark process was
+201,019,392 bytes.
+
+| Blocks | Dependencies | Build median (ms) | Build throughput (vertices + edges/s) | Traversal median (ms) | SCC median (ms) | Reorg median (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 999 | 10.896 | 183,462 | 3.983 | 4.068 | 10.897 |
+| 5,000 | 4,999 | 39.504 | 253,114 | 11.914 | 19.097 | 43.650 |
+| 10,000 | 9,999 | 82.552 | 242,259 | 26.032 | 41.293 | 89.918 |
+
+All runs returned the expected reachable, component, and impacted block counts;
+reorganization analysis status was COMPLETE for all three sizes. These shared
+runner observations are baselines, not production performance guarantees.
+Per-phase heap deltas can be negative or vary materially due to garbage
+collection and must not be interpreted as allocation or peak memory.
