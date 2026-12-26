@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,8 +31,6 @@ describe("independent Evidence Bundle consumer conformance", () => {
   });
 
   it("rejects an unsupported schema version", () => {
-    const { writeFileSync, mkdtempSync, rmSync } = require("node:fs") as typeof import("node:fs");
-    const { tmpdir } = require("node:os") as typeof import("node:os");
     const directory = mkdtempSync(resolve(tmpdir(), "sio-bundle-"));
     const filename = resolve(directory, "unsupported.json");
     try {
