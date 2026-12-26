@@ -874,10 +874,45 @@ validity, canonicality, or finality. Empirical residual ranges are not
 statistical confidence intervals; synthetic simulation data is not production
 historical evidence.
 
-### M11 — Open Standard & External Integrations (PLANNED)
+### M11 — Open Standard & External Integrations (IN_PROGRESS)
 
-Objective: define an open evidence/reporting standard and support external
-ecosystem integrations.
+Objective: establish a versioned, deterministic evidence interchange standard
+and a read-only adapter contract for external ecosystem integrations.
+
+#### Implemented in this branch
+- SIO Evidence Bundle v1.0.0 envelope for block and dependency graph evidence.
+- JSON Schema published at `schemas/sio-evidence-bundle-v1.schema.json`.
+- BigInt-safe decimal block-number serialization.
+- Deterministic block/dependency ordering and versioned JSON import/export.
+- Strict validation for provenance, timestamps, block references, message
+  identifiers, evidence status, and malformed nested input.
+- Read-only `EvidenceSourceAdapter` interface and registry with stable
+  adapter IDs, versions, declared capabilities, request validation, bundle
+  validation, and provenance matching.
+- Capability set contains read operations only; no signing, transaction
+  submission, or write RPC operation is exposed.
+- Standard and adapter SDK documentation.
+
+#### Acceptance
+- [x] Versioned interchange envelope and JSON Schema are published.
+- [x] Block numbers round-trip safely without JavaScript number precision loss.
+- [x] Import/export is deterministic and preserves evidence status.
+- [x] Unknown schema versions and malformed nested payloads are rejected.
+- [x] Adapter registry enforces unique IDs and provenance consistency.
+- [x] Adapter contract exposes read-only capabilities only.
+- [x] Request chain selection and block ranges are validated.
+- [x] Tests cover deterministic round-trip, malformed bundles, duplicate
+      adapters, invalid ranges, and provenance mismatch.
+- [x] Standard and external adapter integration guidance are documented.
+- [ ] Add independent schema compatibility fixtures and external consumer
+      conformance test.
+- [ ] Final CI and scope review before M11 can be VERIFIED.
+
+#### Scope
+M11 provides an open data contract and adapter SDK, not a claim that external
+providers have already integrated or certified compatibility. Provider-specific
+production adapters, independent conformance, and ecosystem adoption remain
+future work. Bundles are evidence containers, not protocol proofs.
 
 ### M12 — Full Public Infrastructure (PLANNED)
 
