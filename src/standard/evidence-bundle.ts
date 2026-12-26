@@ -88,6 +88,39 @@ function serializeBlock(block: {
   };
 }
 
+function sanitizeSourceEndpoint(endpoint: string | undefined): string | undefined {
+  if (endpoint === undefined) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(endpoint);
+  } catch {
+    throw new Error("Source endpoint must be a valid HTTP(S) URL");
+  }
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("Source endpoint must use HTTP(S)");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("Source endpoint must not contain embedded credentials");
+  }
+  return parsed.protocol + "//" + parsed.host + parsed.pathname;
+}
+
+function canonicalizeEvidenceBundle(bundle: SioEvidenceBundle): SioEvidenceBundle {
+  return {
+    ...bundle,
+    provenance: { ...bundle.provenance },
+    graph: {
+      blocks: [...bundle.graph.blocks].sort((a, b) => compareBlock(a, b)),
+      dependencies: [...bundle.graph.dependencies].sort((a, b) =>
+        compareBlock(a.source, b.source) ||
+        compareBlock(a.dependent, b.dependent) ||
+        a.messageIdentifier.logIndex - b.messageIdentifier.logIndex,
+      ),
+    },
+    limitations: [...new Set(bundle.limitations)].sort(),
+  };
+}
+
 export function createEvidenceBundle(
   input: CreateEvidenceBundleInput,
 ): SioEvidenceBundle {
@@ -137,6 +170,9 @@ export function createEvidenceBundle(
     provenance: {
       ...input.provenance,
       collectedAt: new Date(input.provenance.collectedAt).toISOString(),
+      ...(input.provenance.sourceEndpoint !== undefined
+        ? { sourceEndpoint: sanitizeSourceEndpoint(input.provenance.sourceEndpoint) }
+        : {}),
     },
     graph: { blocks, dependencies },
     limitations: [...new Set(input.limitations ?? [
@@ -230,7 +266,7 @@ export function validateEvidenceBundle(value: unknown): EvidenceBundleValidation
 export function serializeEvidenceBundle(bundle: SioEvidenceBundle): string {
   const validation = validateEvidenceBundle(bundle);
   if (!validation.valid) throw new Error("Invalid evidence bundle: " + validation.errors.join("; "));
-  return JSON.stringify(bundle, null, 2);
+  return JSON.stringify(canonicalizeEvidenceBundle(bundle), null, 2);
 }
 
 export function deserializeEvidenceBundle(serialized: string): SioEvidenceBundle {
