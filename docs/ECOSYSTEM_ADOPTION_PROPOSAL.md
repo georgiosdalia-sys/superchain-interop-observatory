@@ -30,7 +30,7 @@ SIO makes those distinctions explicit and machine-readable.
 1. **Evidence Bundle v1.0.0** — portable JSON interchange for block,
    endpoint-observation, and dependency evidence.
 2. **Read-only Developer API** — list and retrieve versioned Resilience
-   Passports and their supporting evidence references.
+   Passports, public Outcome Reports, and their supporting evidence references.
 3. **Resilience Passport** — a compact, provenance-preserving report for a
    chain/scenario assessment, including uncertainty and limitations.
 4. **External adapter SDK** — a narrow read-only interface for RPC providers,

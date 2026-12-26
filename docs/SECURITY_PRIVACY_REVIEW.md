@@ -14,14 +14,13 @@
 - Browser UI renders provider and passport values with `textContent`.
 - Endpoint query strings/fragments are omitted from evidence provenance;
   embedded URL credentials are rejected.
-- Startup validates passport dataset structure and fails closed on invalid data.
+- Startup validates passport and optional Outcome Report dataset structures and fails closed on invalid data.
 - Evidence bundles preserve provenance and uncertainty; they do not upgrade
   missing or conflicting evidence.
 
 ## Data handling
 
-Public passports may contain chain IDs, block references, scenario
-descriptions, observation provenance, and evidence findings. Before publishing
+Public passports and Outcome Reports may contain chain IDs, block references, metric histories, scenario descriptions, observation provenance, and evidence findings. Before publishing
 a dataset, the operator must confirm that it contains no API keys, credentials,
 private keys, personal data, internal hostnames, or confidential incident
 details.
