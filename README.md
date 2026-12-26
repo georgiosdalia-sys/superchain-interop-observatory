@@ -99,11 +99,13 @@ No performance or correctness claim will be made without supporting measurements
 
 Current Status
 
-This repository is the clean starting point for the Superchain Interop Observatory.
+The repository has progressed through the dependency graph, evidence, safety,
+risk/preflight, prediction/recovery, controlled simulation, public Observatory,
+and multi-node simulation foundations.
 
-The initial development focus is specification alignment, architecture, and a testable dependency graph core.
-
-M5 (Dependency Risk Intelligence & Preflight) is VERIFIED. M6 (Prediction & Recovery Intelligence) is VERIFIED. M7 (Simulation & Resilience Testing) is VERIFIED. M9 is VERIFIED. M10 (Predictive Outcome Intelligence) is next; M11–M12 remain sequential roadmap targets.
+M5–M9 are VERIFIED at their documented scopes. M10 (Predictive Outcome
+Intelligence) is next; M11–M12 remain sequential roadmap targets. The project
+remains read-only and does not claim independent protocol finality.
 
 Features will be marked complete only after implementation and testing in this repository.
 
