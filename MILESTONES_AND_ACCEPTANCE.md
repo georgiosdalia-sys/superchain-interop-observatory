@@ -434,7 +434,7 @@ Initial work sequence:
 6. Assess false-positive and false-negative behavior against explicit fixtures,
    then document limitations and results.
 
-Current implementation evidence (pending CI verification):
+Current implementation evidence (CI-verified on the latest completed run before the newest classification-control tests):
 - Added deterministic replay coverage for reordered graph/evidence insertion;
   the comparison uses BigInt-safe JSON serialization.
 - Added a mocked two-endpoint fixture that returns different hashes at the
@@ -444,9 +444,12 @@ Current implementation evidence (pending CI verification):
   strongly connected components, and reorganization impact. It records
   Node.js/platform metadata, elapsed time, heap deltas, and result counts.
 - Added benchmark usage/limitations documentation and a CI smoke run at
-  1,000 and 5,000 blocks.
+  1,000, 5,000, and 10,000 blocks.
 
 False-positive / false-negative assessment boundary:
+- Added explicit M5 positive and conflict controls: a fully evidenced safe
+  dependency chain remains SUPPORTED; a conflicting source observation is
+  INCONCLUSIVE and its dependent is not promoted to SUPPORTED.
 - Existing fixtures exercise conservative rejection of missing observations,
   conflicting provider labels, incomplete/unknown evidence, non-canonical
   blocks, and unsupported dependency propagation.
@@ -472,11 +475,10 @@ Recorded benchmark baseline (GitHub Actions, Node.js v20.20.2, Linux x64,
   interpreted as negative allocation. Details are in benchmarks/README.md.
 
 Still outstanding before M5 can be VERIFIED:
-- Confirm the new CI run passes, including benchmark execution.
-- Record actual benchmark output and the exact runner environment.
-- Extend controlled reorganization/incomplete-evidence coverage as needed.
-- Complete explicit false-positive/false-negative fixture assessment and
-  document measured limitations.
+- Confirm CI for the latest classification-control tests.
+- Review the complete acceptance evidence and any remaining integration gaps.
+- A measured false-negative rate remains out of scope without an independently
+  labelled ground-truth corpus; do not imply one has been measured.
 
-M5 is IN_PROGRESS. No integration-test, replay, scalability, or performance
-claim is considered verified until its test or measurement evidence is recorded.
+M5 remains IN_PROGRESS until the latest CI is green and the acceptance evidence
+has been reviewed. Synthetic benchmarks are not production performance claims.
