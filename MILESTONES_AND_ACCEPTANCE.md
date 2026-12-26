@@ -381,18 +381,28 @@ The initial development priority is:
 End of Milestones and Acceptance Criteria.
 ## M4 — Implementation status
 
-The initial safety-analysis module and focused tests have been added on
-`feat/m4-safety-analysis`.
+The safety-analysis module and regression tests are under review in
+`fix/m4-safety-analysis-hardening`, tracked by PR #4.
 
-Verified locally in the Codespace:
+Verified by GitHub Actions on commit
+`05decbd812909e618471245f062fe4a524634615`:
+- Dependency installation passed.
 - TypeScript typecheck passed.
 - Production build passed.
-- Existing and new tests passed (40 total).
-- `git diff --check` passed.
+- Complete Vitest test command passed.
+
+The added regression coverage includes multi-hop dependency propagation
+independent of edge insertion order and supported self-referential cycles.
+The analysis preserves missing and uncertain dependencies as UNKNOWN, and
+keeps local-safe distinct from explicitly unsafe in stricter safety views.
 
 Remaining acceptance work:
-- Expand dependency-propagation and incident-report coverage.
-- Review safety-view semantics against the current OP Stack specifications.
+- Complete a line-by-line review of safety-view semantics against the current
+  OP Stack Supervisor and Verifier specifications.
+- Expand incident-report and malformed/conflicting evidence coverage.
+- Verify that every M4 acceptance criterion is covered by executable tests
+  or documented evidence.
 - Review assumptions and limitations before marking M4 VERIFIED.
 
-M4 is not yet marked VERIFIED.
+The passing CI run does not by itself establish full protocol equivalence.
+M4 remains IN_PROGRESS and is not marked VERIFIED.
