@@ -29,6 +29,7 @@ export interface OutcomeForecast {
   direction: OutcomeDirection;
   trend: OutcomeTrend;
   observedPointCount: number;
+  sourceIds: string[];
   historyStartMs: number | null;
   historyEndMs: number | null;
   forecastAtMs: number | null;
@@ -141,7 +142,17 @@ export function buildOutcomeMetricSeries(
   }
   const byMetric = new Map<string, OutcomeMetricSeries>();
   for (const snapshot of snapshots) {
+    if (!Number.isFinite(snapshot.measuredAtMs) || snapshot.measuredAtMs < 0) {
+      throw new Error("Snapshot measurement time must be non-negative");
+    }
+    const metricKeys = snapshot.metrics.map(metric => metric.key);
+    if (new Set(metricKeys).size !== metricKeys.length) {
+      throw new Error("Metric keys within a snapshot must be unique");
+    }
     for (const metric of snapshot.metrics) {
+      if (!Number.isFinite(metric.value)) {
+        throw new Error("Metric values must be finite");
+      }
       const current = byMetric.get(metric.key);
       if (current && (current.unit !== metric.unit || current.direction !== metric.direction)) {
         throw new Error("Metric definition changed within the observation history");
@@ -186,6 +197,7 @@ function forecastSeries(
   series: OutcomeMetricSeries,
   horizonMs: number,
   epsilon: number,
+  generatedAtMs: number,
 ): OutcomeForecast {
   const points = [...series.points].sort((a, b) => a.timestampMs - b.timestampMs);
   const base = {
@@ -193,6 +205,7 @@ function forecastSeries(
     unit: series.unit,
     direction: series.direction,
     observedPointCount: points.length,
+    sourceIds: points.map(point => point.sourceId),
     historyStartMs: points[0]?.timestampMs ?? null,
     historyEndMs: points[points.length - 1]?.timestampMs ?? null,
     forecastAtMs: null,
@@ -223,8 +236,11 @@ function forecastSeries(
       explanation: "Incomplete or conflicting source evidence prevents a forecast.",
     };
   }
-  if (points.some(point => !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs))) {
-    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Non-finite observations prevent a forecast." };
+  if (points.some(point => !Number.isFinite(point.value) || !Number.isFinite(point.timestampMs) || point.timestampMs < 0)) {
+    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Non-finite or negative observations prevent a forecast." };
+  }
+  if (points[points.length - 1]!.timestampMs > generatedAtMs) {
+    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Observation history extends beyond the report generation time." };
   }
   if (points.some((point, index) => index > 0 && point.timestampMs <= points[index - 1]!.timestampMs)) {
     return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Observation timestamps must be unique and strictly increasing." };
@@ -247,6 +263,9 @@ function forecastSeries(
   const lastX = (points[points.length - 1]!.timestampMs - origin) / horizonMs;
   const forecastValue = intercept + slope * (lastX + 1);
   const forecastAtMs = points[points.length - 1]!.timestampMs + horizonMs;
+  if (!Number.isFinite(forecastAtMs) || !Number.isFinite(forecastValue)) {
+    return { ...base, evidenceStatus: "INCOMPLETE", explanation: "Forecast arithmetic exceeded finite numeric bounds." };
+  }
   const trend = classifyTrend(slope, series.direction, epsilon);
 
   return {
@@ -298,7 +317,7 @@ export function generateOutcomeIntelligence(
 
   const forecasts = [...input.series]
     .sort((a, b) => a.key.localeCompare(b.key))
-    .map(series => forecastSeries(series, input.horizonMs, epsilon));
+    .map(series => forecastSeries(series, input.horizonMs, epsilon, input.generatedAtMs));
   const deterioratingCount = forecasts.filter(item => item.trend === "DETERIORATING").length;
   const sufficient = forecasts.some(item => item.evidenceStatus === "COMPLETE" && item.trend !== "INDETERMINATE");
   const overallSignal = !sufficient
