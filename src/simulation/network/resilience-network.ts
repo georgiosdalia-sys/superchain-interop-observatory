@@ -366,7 +366,7 @@ export function deserializeResilienceNetworkScenario(
           typeof observation.blockNumber !== "string" ||
           !/^\\d+$/.test(observation.blockNumber) ||
           typeof observation.blockHash !== "string" ||
-          !/^0x[0-9a-fA-F]+$/.test(observation.blockHash)) {
+          !/^0x[0-9a-fA-F]{64}$/.test(observation.blockHash)) {
         throw new Error("Invalid observation fixture fields");
       }
       return {
