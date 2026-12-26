@@ -56,7 +56,14 @@ function setDerivedState(
   state: SafetyState,
   reason: string,
 ): boolean {
-  if (result.state !== "SUPPORTED") return false;
+  const priority: Record<SafetyState, number> = {
+    SUPPORTED: 0,
+    UNSAFE: 1,
+    UNKNOWN: 2,
+    INCONCLUSIVE: 3,
+    INVALID: 4,
+  };
+  if (priority[state] <= priority[result.state]) return false;
   result.state = state;
   result.reasons.push(reason);
   return true;
