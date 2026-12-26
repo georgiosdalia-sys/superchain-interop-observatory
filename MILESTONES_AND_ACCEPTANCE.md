@@ -494,9 +494,11 @@ ground-truth corpus. No production performance, protocol validity,
 canonicality, finality, data-availability, or full Supervisor/Verifier
 implementation claims are made.
 
-**M5 status: VERIFIED.** The defined M5 acceptance criteria have passed at
-the controlled scope above. Broader protocol-level validation and an
-independently labelled ground-truth corpus remain future work.
+**Engineering validation foundation status: VERIFIED.** This cross-cutting
+quality foundation has passed its controlled acceptance criteria. It is not
+the strategic M5 Dependency Risk Intelligence & Preflight product milestone.
+Broader protocol-level validation and an independently labelled ground-truth
+corpus remain future work.
 
 ## Multi-Chain Observation Foundation — VERIFIED (supports M2/M6)
 
@@ -545,7 +547,7 @@ preserving endpoint provenance and uncertainty.
 - [x] Operational assumptions and limitations are documented.
 
 ### Scope Boundary
-M6 observes and compares RPC responses. Agreement is not proof of provider
+The multi-chain observation foundation observes and compares RPC responses. Agreement is not proof of provider
 independence, canonicality, validity, safety, or finality. This milestone does
 not implement continuous polling, persistent storage, live Superchain network
 monitoring, or the OP Stack Supervisor/Verifier.
