@@ -148,3 +148,43 @@ describe("MultiEndpointBlockObserver", () => {
     })).toThrow("unique");
   });
 });
+
+
+  it("rejects a response for a different block height", async () => {
+    const wrongHeight = { ...block("a"), number: "0x11" as const };
+    const result = await observer({
+      "provider-a": reader({ block: wrongHeight }),
+      "provider-b": reader({ block: block("a") }),
+    }).observeBlock(16);
+
+    expect(result.status).toBe("PARTIAL");
+    expect(result.observations[0]).toMatchObject({
+      endpointId: "provider-a",
+      status: "ERROR",
+      errorCode: "BLOCK_MISMATCH",
+    });
+  });
+
+  it("rejects non-HTTP endpoints and embedded URL credentials", () => {
+    const base = {
+      chainId: "10",
+      configurationVersion: "v1",
+      endpoints: [{ id: "provider", url: "https://rpc.example.test" }],
+    };
+    expect(() => new MultiEndpointBlockObserver({
+      ...base,
+      endpoints: [{ id: "provider", url: "ws://rpc.example.test" }],
+    })).toThrow("HTTP(S)");
+    expect(() => new MultiEndpointBlockObserver({
+      ...base,
+      endpoints: [{ id: "provider", url: "https://user:secret@rpc.example.test" }],
+    })).toThrow("credentials");
+  });
+
+  it("rejects malformed chain identifiers", () => {
+    expect(() => new MultiEndpointBlockObserver({
+      chainId: "not-a-chain-id",
+      configurationVersion: "v1",
+      endpoints: [{ id: "provider", url: "https://rpc.example.test" }],
+    })).toThrow("chainId");
+  });
