@@ -1,3 +1,33 @@
+
+const networks = document.querySelector("#networks");
+const networkStatus = document.querySelector("#network-status");
+
+async function loadNetworkStatus() {
+  networkStatus.textContent = "Checking configured public OP Stack RPC endpoints…";
+  try {
+    const response = await fetch("/api/v1/network-status");
+    if (!response.ok) throw new Error("API returned HTTP " + response.status);
+    const data = await response.json();
+    networks.replaceChildren();
+    for (const network of data.networks) {
+      const card = document.createElement("article");
+      node("span", network.status, card).className = "state";
+      node("h3", network.name, card);
+      node("p", "Expected chain ID: " + network.expectedChainId, card);
+      node("p", "Observed chain ID: " + (network.observedChainId ?? "Unavailable"), card);
+      node("p", "Latest observed block: " + (network.latestBlock ?? "Unavailable"), card);
+      if (network.error) node("p", "Endpoint response: " + network.error, card);
+      node("p", "Observed: " + network.observedAt, card);
+      networks.append(card);
+    }
+    networkStatus.textContent = data.networks.length + " network endpoint(s) checked · " + data.observedAt;
+  } catch (error) {
+    networks.replaceChildren();
+    networkStatus.textContent = "Unable to check RPC endpoints: " +
+      (error instanceof Error ? error.message : "unknown error");
+  }
+}
+
 const list = document.querySelector("#passports");
 const status = document.querySelector("#status");
 const chain = document.querySelector("#chain");
@@ -65,7 +95,7 @@ async function load() {
   }
 }
 
-document.querySelector("#refresh").addEventListener("click", () => { load(); loadOutcomes(); });
+document.querySelector("#refresh").addEventListener("click", () => { load(); loadOutcomes(); loadNetworkStatus(); });
 chain.addEventListener("keydown", event => {
   if (event.key === "Enter") load();
 });
@@ -125,3 +155,4 @@ async function loadOutcomes() {
 }
 
 loadOutcomes();
+loadNetworkStatus();

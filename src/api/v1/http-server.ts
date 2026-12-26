@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { collectRpcNetworkStatus } from "./rpc-network-observer.js";
 
 import { PublicOutcomeReadModel, type OutcomeReportListQuery } from "./outcome-report.js";
 
@@ -136,6 +137,16 @@ async function handleRequest(
   }
 
   const collectionPath = "/api/v1/resilience-passports";
+  if (url.pathname === "/api/v1/network-status") {
+    const networks = await collectRpcNetworkStatus();
+    sendJson(response, 200, {
+      apiVersion: "v1",
+      observedAt: new Date().toISOString(),
+      interpretation: "Live read-only RPC endpoint observations; not canonicality, safety, or finality proofs.",
+      networks,
+    });
+    return;
+  }
   if (url.pathname === "/healthz") {
     sendJson(response, 200, { status: "ok", apiVersion: "v1" });
     return;
