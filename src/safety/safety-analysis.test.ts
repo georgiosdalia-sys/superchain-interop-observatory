@@ -210,6 +210,9 @@ describe("M5 deterministic replay", () => {
     const firstReport = analyzeSafety(first, evidence, "safe");
     const replayReport = analyzeSafety(second, [...evidence].reverse(), "safe");
 
-    expect(JSON.stringify(replayReport)).toBe(JSON.stringify(firstReport));
+    const serialize = (value: unknown) => JSON.stringify(value, (_key, item) =>
+      typeof item === "bigint" ? item.toString() : item,
+    );
+    expect(serialize(replayReport)).toBe(serialize(firstReport));
   });
 });
