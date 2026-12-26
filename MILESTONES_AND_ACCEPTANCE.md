@@ -697,8 +697,12 @@ against controlled, repeatable multi-chain fault and reorganization scenarios.
 - [x] Scenario order does not change deterministic simulation results.
 - [x] Invalid scenario IDs and fault targets are rejected.
 - [x] Simulation usage and limitations are documented.
-- [ ] Expand scenario matrix to include conflicting evidence, parent reorg
-      chains, and combined multi-provider outage plus dependency uncertainty.
+- [x] Conflicting dependency evidence remains unresolved and is never treated
+      as confirmed propagation.
+- [x] Parent-chain reorganization scenarios propagate through confirmed
+      cross-chain dependencies in the deterministic graph model.
+- [x] Combined observation loss and dependency uncertainty remain explicitly
+      INCOMPLETE/UNRESOLVED.
 - [ ] Final CI and scope review before M7 can be VERIFIED.
 
 #### Scope
