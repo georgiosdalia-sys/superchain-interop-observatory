@@ -769,10 +769,59 @@ It does not claim public hosting, live RPC ingestion, authenticated publishing,
 or production operations. Those deployment/data-pipeline requirements must be
 configured and reviewed before external public exposure.
 
-### M9 — Resilience Simulation Network (PLANNED)
+### M9 — Resilience Simulation Network (VERIFIED)
 
-Objective: expand controlled scenario testing into a repeatable resilience
-simulation network.
+Objective: extend M7 deterministic scenario testing into a repeatable,
+multi-node network simulation of observation propagation, partitions,
+availability, and divergent observations.
+
+#### Delivered in this implementation
+- Discrete-event simulation across configured nodes and directed links.
+- Fixed link propagation latency and deterministic event ordering.
+- Timestamped observation publication, link outages/restoration, and node
+  outages/recovery.
+- Multi-hop forwarding with duplicate-delivery suppression.
+- Node-local observation histories and explicit per-chain highest-observation
+  agreement summaries, preserving conflicting hashes even within one node.
+- Conflicting hashes at the same observed height remain visible; no canonical
+  hash is selected.
+- Delivery, drop, duplicate, and event-log metrics.
+- Synthetic 100/500/1,000-node benchmark harness and CI smoke test.
+
+#### Acceptance
+- [x] Multi-node directed topology and chain subscriptions are configurable.
+- [x] Observation propagation follows configured link latency.
+- [x] Link partitions and node outages affect delivery as expected.
+- [x] Divergent same-height observations remain distinguishable.
+- [x] Duplicate forwarding is suppressed deterministically.
+- [x] Identical scenarios produce deterministic reports.
+- [x] Invalid topology and unknown event references are rejected.
+- [x] Simulation boundaries and assumptions are documented.
+- [x] Network-scale synthetic benchmark and CI smoke test are implemented.
+- [x] Versioned deterministic scenario export/import archives preserve BigInt block numbers.
+- [x] Recovery after partition requires an explicit later observation publication.
+- [x] Per-chain convergence considers only online nodes subscribed to that chain.
+- [x] Final CI and scope review passed.
+
+#### Final verification
+- Implementation head: `1f6b3aa77697100bddc321680847e677c1c4f159`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956369616
+- Result: SUCCESS — install, typecheck, build, 114 tests across 15 files,
+  graph benchmark, and 100/500/1,000-node network benchmark smoke tests passed.
+- Network benchmark on Node v20.20.2, Linux x64: 100 nodes / 99 links
+  8.110 ms; 500 / 499 8.263 ms; 1,000 / 999 26.591 ms. These are single-run
+  synthetic CI baselines, not production capacity guarantees.
+
+#### Final verification
+- Implementation head: `1f6b3aa77697100bddc321680847e677c1c4f159`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956369616
+- Result: SUCCESS — install, typecheck, build, 114 tests across 15 files,
+  graph benchmark smoke tests, and resilience network benchmark smoke tests.
+
+#### Scope
+M9 is a discrete-event transport/observation model, not an OP Stack consensus,
+sequencer, or protocol simulator. It does not infer canonicality, validity,
+safety, or finality from node agreement.
 
 ### M10 — Predictive Outcome Intelligence (PLANNED)
 

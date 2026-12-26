@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "benchmark:graph": "npm run build && node benchmarks/graph-benchmark.mjs",
-    "start:api": "npm run build && node dist/src/api/server.js"
+    "start:api": "npm run build && node dist/src/api/server.js",
+    "benchmark:network": "npm run build && node benchmarks/network-benchmark.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
