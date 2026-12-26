@@ -626,7 +626,7 @@ reorganization will occur, a protocol safety verdict, or a recommendation to
 intervene. `NO_EXPOSURE_OBSERVED` does not mean SAFE. Output is bounded by
 the completeness and correctness of the supplied graph/evidence.
 
-### M6 — Prediction & Recovery Intelligence (IN_PROGRESS)
+### M6 — Prediction & Recovery Intelligence (VERIFIED)
 
 Objective: derive evidence-bounded conditional projections and read-only
 recovery guidance from verified M5 dependency-risk and preflight outputs.
@@ -662,6 +662,11 @@ recovery guidance from verified M5 dependency-risk and preflight outputs.
 - GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51954323563
 - Result: SUCCESS — install, typecheck, build, 77 tests across 9 files, and
   benchmark smoke tests all passed.
+
+#### Final verification
+- PR #9 merged to `main` as commit `5ca257e0be9d8310d8a85e314b5ecc51c6d3ab8c`.
+- GitHub Actions run `51954407546`: SUCCESS — install, typecheck, build,
+  77 tests across 9 files, and benchmark smoke tests passed.
 
 #### Scope
 M6 does not estimate probability or timing of reorganization, forecast
