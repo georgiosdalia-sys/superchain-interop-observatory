@@ -10,10 +10,20 @@ export interface MultiChainObservationResult {
   chains: MultiEndpointBlockObservation[];
 }
 
+function compareChainIds(a: string, b: string): number {
+  try {
+    const left = BigInt(a);
+    const right = BigInt(b);
+    return left < right ? -1 : left > right ? 1 : a.localeCompare(b);
+  } catch {
+    return a.localeCompare(b);
+  }
+}
+
 /**
  * Coordinates independent read-only observations across configured chains.
- * Each chain retains its own endpoint quorum-free classification; no result
- * from one chain is used to select or override another chain's observations.
+ * Each chain retains its own endpoint classification; no result from one
+ * chain is used to select or override another chain's observations.
  */
 export class MultiChainObservationCoordinator {
   private readonly observers: readonly MultiEndpointBlockObserver[];
@@ -25,18 +35,18 @@ export class MultiChainObservationCoordinator {
     if (configs.length === 0) {
       throw new Error("At least one chain configuration is required");
     }
-    const chainIds = configs.map(config => {
+    const normalizedIds = configs.map(config => {
       try {
         return BigInt(config.chainId).toString(10);
       } catch {
         return config.chainId.toLowerCase();
       }
     });
-    if (new Set(chainIds).size !== chainIds.length) {
+    if (new Set(normalizedIds).size !== normalizedIds.length) {
       throw new Error("Chain IDs must be unique");
     }
     this.observers = [...configs]
-      .sort((a, b) => BigInt(a.chainId) < BigInt(b.chainId) ? -1 : BigInt(a.chainId) > BigInt(b.chainId) ? 1 : a.chainId.localeCompare(b.chainId))
+      .sort((a, b) => compareChainIds(a.chainId, b.chainId))
       .map(config => new MultiEndpointBlockObserver(config, createClient));
   }
 
@@ -48,10 +58,7 @@ export class MultiChainObservationCoordinator {
     );
     return {
       requestedBlock,
-      chains: [...chains].sort((a, b) =>
-        BigInt(a.chainId) < BigInt(b.chainId) ? -1 :
-          BigInt(a.chainId) > BigInt(b.chainId) ? 1 : a.chainId.localeCompare(b.chainId),
-      ),
+      chains: [...chains].sort((a, b) => compareChainIds(a.chainId, b.chainId)),
     };
   }
 }
