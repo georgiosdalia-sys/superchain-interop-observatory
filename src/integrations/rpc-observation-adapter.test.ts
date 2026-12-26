@@ -141,3 +141,13 @@ describe("RPC evidence source adapter", () => {
     })).rejects.toThrow("limited to 100");
   });
 });
+
+
+  it("rejects a reversed block range even when called outside the registry", async () => {
+    await expect(adapter().collect({
+      requestId: "reversed",
+      chainIds: ["10"],
+      fromBlock: "10",
+      toBlock: "1",
+    })).rejects.toThrow("must not exceed");
+  });
