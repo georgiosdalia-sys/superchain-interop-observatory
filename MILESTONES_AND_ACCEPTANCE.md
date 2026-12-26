@@ -504,37 +504,46 @@ independently labelled ground-truth corpus remain future work.
 ### Objective
 Establish a read-only observation coordinator for configured OP Stack chains
 that compares independently configured RPC endpoint observations while
-preserving endpoint provenance and uncertainty. This is the first operational
-resilience layer built on the verified graph, evidence, and benchmark core.
+preserving endpoint provenance and uncertainty.
 
-### Deliverables
-- Explicit chain and endpoint configuration with a configuration version.
-- Endpoint chain-identity checks before block observations are accepted.
-- Parallel block observation across configured endpoints.
-- Per-endpoint success, missing-block, mismatch, and transport-error records.
-- Conservative aggregate outcomes for agreement, disagreement, partial
-  availability, and total unavailability.
-- Deterministic tests and documented read-only/security boundaries.
+### Implemented
+- Per-chain endpoint coordinator with explicit chain ID and configuration
+  version; endpoint IDs are unique and endpoint results are sorted.
+- Multi-chain coordinator observes configured chains independently and
+  returns stable chain ordering.
+- Only HTTP(S) endpoints are accepted; embedded URL credentials are rejected.
+- Chain identity is checked before block retrieval. Numeric requested block
+  heights are checked against the returned block number.
+- Endpoint observations preserve endpoint ID, endpoint host/path identity,
+  timestamp, returned block or explicit missing/error result.
+- Aggregate outcomes are AGREEMENT, DISAGREEMENT, PARTIAL, and UNAVAILABLE.
+  If partial availability and differing successful hashes coexist, status is
+  PARTIAL and `hashDisagreement` remains true; no majority or canonical
+  endpoint is selected.
+- Tests cover agreement, disagreement, partial transport failure, chain-ID
+  mismatch, missing blocks, total unavailability, invalid endpoint protocols,
+  embedded credentials, malformed/duplicate chain IDs, wrong block heights,
+  multi-chain ordering, and empty configuration.
 
 ### Acceptance Criteria
-- [ ] Chain ID and configuration version are explicit and validated.
-- [ ] Endpoint IDs are unique within a chain configuration.
-- [ ] Only HTTP(S) read-only RPC clients are used.
-- [ ] Endpoint chain identity is checked before accepting block data.
-- [ ] Observations retain endpoint ID, endpoint URL identity, timestamp,
+- [x] Chain ID and configuration version are explicit and validated.
+- [x] Endpoint IDs are unique within a chain configuration.
+- [x] Only HTTP(S) read-only RPC clients are used.
+- [x] Endpoint chain identity is checked before accepting block data.
+- [x] Observations retain endpoint ID, endpoint URL identity, timestamp,
       requested block, and returned block reference.
-- [ ] Endpoint failures and null block responses remain explicit; they are
+- [x] Endpoint failures and null block responses remain explicit; they are
       never silently converted into successful observations.
-- [ ] Aggregate outcomes distinguish AGREEMENT, DISAGREEMENT, PARTIAL, and
+- [x] Aggregate outcomes distinguish AGREEMENT, DISAGREEMENT, PARTIAL, and
       UNAVAILABLE without selecting a canonical endpoint or using majority vote.
-- [ ] One endpoint failure does not erase successful observations from others.
-- [ ] Identical recorded endpoint responses produce deterministic aggregate
+- [x] One endpoint failure does not erase successful observations from others.
+- [x] Identical recorded endpoint responses produce deterministic aggregate
       classifications and stable ordering.
-- [ ] Tests cover chain-ID mismatch, agreement, disagreement, partial failure,
+- [x] Tests cover chain-ID mismatch, agreement, disagreement, partial failure,
       missing blocks, and total unavailability.
-- [ ] No private keys, signing, transaction submission, or write RPC methods
+- [x] No private keys, signing, transaction submission, or write RPC methods
       are introduced.
-- [ ] Operational assumptions and limitations are documented.
+- [x] Operational assumptions and limitations are documented.
 
 ### Scope Boundary
 M6 observes and compares RPC responses. Agreement is not proof of provider
@@ -542,4 +551,7 @@ independence, canonicality, validity, safety, or finality. This milestone does
 not implement continuous polling, persistent storage, live Superchain network
 monitoring, or the OP Stack Supervisor/Verifier.
 
-M6 must be verified by automated tests and CI before the next milestone.
+**M6 status: IN_PROGRESS pending final CI and code review.** All criteria are
+implemented and have dedicated tests; they are not VERIFIED until the final
+branch commit passes automated checks.
+
