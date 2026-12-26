@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Server } from "node:http";
-import type { Server } from "node:http";
 
 import type { BlockNode } from "../../domain/types.js";
 import { DependencyGraph } from "../../graph/dependency-graph.js";
