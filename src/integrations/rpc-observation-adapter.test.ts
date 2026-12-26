@@ -5,8 +5,8 @@ import { EvidenceAdapterRegistry } from "./evidence-adapter.js";
 import { RpcObservationEvidenceAdapter } from "./rpc-observation-adapter.js";
 
 const observedAt = "2026-12-26T14:00:00.000Z";
-const blockHash = `0x${"a".repeat(64)}`;
-const parentHash = `0x${"b".repeat(64)}`;
+const blockHash: `0x${string}` = `0x${"a".repeat(64)}`;
+const parentHash: `0x${string}` = `0x${"b".repeat(64)}`;
 
 function client(
   endpoint: string,
