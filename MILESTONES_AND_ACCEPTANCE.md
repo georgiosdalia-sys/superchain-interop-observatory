@@ -866,6 +866,12 @@ network observations, without claiming probabilities or protocol outcomes.
 - [x] Forecast methodology and limitations document rolling backtesting and
       caller-defined drift/error thresholds.
 
+#### Additional validation CI
+- PR #16 head: `71ebcf8472c8f1d30b79163c93b615efcb99be42`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51957362446
+- Result: SUCCESS — install, typecheck, build, 126 tests across 16 files,
+  graph benchmark, and network benchmark smoke tests passed.
+
 #### Final CI verification
 - PR #14 merged to `main` as commit `2a3696850a35e576ec1b72b32469b1d1538b6f10`.
 - GitHub Actions run `51957064380`: SUCCESS — install, typecheck, build,
