@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { runResilienceNetworkSimulation } from "../simulation/network/resilience-network.js";
 import {
+  backtestOutcomeForecast,
   buildOutcomeMetricSeries,
+  detectOutcomeDrift,
+  evaluateForecastErrorBounds,
   generateOutcomeIntelligence,
   networkReportToOutcomeSnapshot,
   type OutcomeMetricSeries,
@@ -181,4 +184,53 @@ describe("predictive outcome intelligence", () => {
     expect(report.limitations.join(" ")).toContain("No probability");
     expect("probability" in report).toBe(false);
   });
+
+  it("backtests forecasts on rolling historical windows", () => {
+    const result = backtestOutcomeForecast(series("dropped", [1, 2, 3, 4, 5]));
+    expect(result.status).toBe("EVALUATED");
+    expect(result.evaluatedWindows).toBe(2);
+    expect(result.meanAbsoluteError).toBeCloseTo(0, 6);
+    expect(result.maximumAbsoluteError).toBeCloseTo(0, 6);
+  });
+
+  it("evaluates forecast error against explicit caller-supplied acceptance bounds", () => {
+    const result = backtestOutcomeForecast(series("dropped", [1, 2, 3, 4, 5]));
+    expect(evaluateForecastErrorBounds(result, {
+      maximumMeanAbsoluteError: 0.1,
+      maximumSingleAbsoluteError: 0.2,
+    }).status).toBe("WITHIN_BOUNDS");
+    expect(() => evaluateForecastErrorBounds(result, {
+      maximumMeanAbsoluteError: -1,
+      maximumSingleAbsoluteError: 1,
+    })).toThrow("non-negative");
+  });
+
+  it("detects mean shift using explicit drift windows and threshold", () => {
+    const result = detectOutcomeDrift(series("dropped", [1, 1, 4, 4]), {
+      windowSize: 2,
+      absoluteShiftThreshold: 2,
+    });
+    expect(result.status).toBe("DRIFT_DETECTED");
+    expect(result.baselineMean).toBe(1);
+    expect(result.recentMean).toBe(4);
+    expect(result.absoluteShift).toBe(3);
+  });
+
+  it("keeps backtesting and drift indeterminate when history is insufficient or conflicting", () => {
+    const short = backtestOutcomeForecast(series("short", [1, 2, 3]));
+    expect(short.status).toBe("INSUFFICIENT_EVIDENCE");
+    const conflicted: OutcomeMetricSeries = {
+      ...series("conflicted", [1, 2, 3, 4]),
+      points: series("conflicted", [1, 2, 3, 4]).points.map((point, index) => ({
+        ...point,
+        evidenceStatus: index === 3 ? "CONFLICTING" as const : "COMPLETE" as const,
+      })),
+    };
+    expect(backtestOutcomeForecast(conflicted).status).toBe("CONFLICTING_EVIDENCE");
+    expect(detectOutcomeDrift(conflicted, {
+      windowSize: 2,
+      absoluteShiftThreshold: 1,
+    }).status).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
 });
