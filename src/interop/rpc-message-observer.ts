@@ -101,8 +101,8 @@ export async function collectExecutingMessageLogs(
   return {
     chainId: config.chainId,
     configurationVersion: config.configurationVersion,
-    fromBlock: from,
-    toBlock: to,
+    fromBlock: from.toString(),
+    toBlock: to.toString(),
     eventSignature: EXECUTING_MESSAGE_SIGNATURE,
     inboxAddress: CROSS_L2_INBOX_ADDRESS,
     endpoints,
