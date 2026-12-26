@@ -108,7 +108,12 @@ for (const size of sizes) {
     dependencyCount: size - 1,
     repeats: REPEATS,
     warmupRuns: 1,
-    build: summarize(samples.map(sample => sample.build)),
+    build: {
+      ...summarize(samples.map(sample => sample.build)),
+      verticesAndEdgesPerSecond: Math.round(
+        ((size + size - 1) / (median(samples.map(sample => sample.build.elapsedMs)) / 1000)),
+      ),
+    },
     dependencyTraversal: {
       ...summarize(samples.map(sample => sample.dependencyTraversal)),
       reachableBlockCount: samples[0].dependencyTraversal.reachableBlockCount,
