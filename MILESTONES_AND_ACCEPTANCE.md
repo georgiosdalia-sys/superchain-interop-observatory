@@ -716,10 +716,43 @@ chaos-testing network. It does not estimate event probabilities, control
 sequencers, submit transactions, or establish protocol validity, canonicality,
 or finality.
 
-### M8 — Public Observatory, Resilience Passport & Developer API (PLANNED)
+### M8 — Public Observatory, Resilience Passport & Developer API (IN_PROGRESS)
 
-Objective: publish an evidence-backed public Observatory, Reliability/
-Resilience Passports, and a documented Developer API.
+Objective: establish a versioned, public-safe evidence/report contract for
+Resilience Passports and a read-only Developer API foundation.
+
+#### Implemented in this branch
+- Versioned `SIO_RESILIENCE_PASSPORT` schema (v1.0.0) generated from M5
+  preflight and M6 conditional recovery reports.
+- Passport includes subject chains/blocks, scenario provenance, evidence
+  completeness, confirmed/uncertain exposure counts, findings references,
+  conditional projection, guidance, assumptions, and limitations.
+- No arbitrary reliability score or unsupported SAFE label is exposed.
+- Read-only public read model supports passport lookup, chain filtering,
+  deterministic ordering, and bounded pagination.
+- Defensive copies prevent callers from mutating the registered passport
+  records through returned objects.
+- OpenAPI 3.1 contract documents GET list and detail resources.
+
+#### Acceptance
+- [x] Passport schema is explicitly versioned.
+- [x] Public passport retains evidence provenance, uncertainty, assumptions,
+      and limitations.
+- [x] No unsupported reliability score, SAFE label, or finality claim is emitted.
+- [x] Read-only list/detail read model is implemented.
+- [x] Pagination and chain filtering are deterministic and bounded.
+- [x] OpenAPI contract describes the v1 read-only resources.
+- [x] Tests cover passport creation, schema, defensive copies, filtering,
+      pagination, and invalid input.
+- [ ] Implement and test an HTTP transport adapter for the documented routes.
+- [ ] Build the public Observatory presentation layer.
+- [ ] Complete security, privacy, and publication review before public launch.
+- [ ] Final CI and scope review before M8 can be VERIFIED.
+
+#### Scope
+This branch provides the passport schema and API read model, not a deployed
+public website or hosted API. Publication must not expose secrets or imply
+protocol safety, canonicality, validity, or finality.
 
 ### M9 — Resilience Simulation Network (PLANNED)
 
