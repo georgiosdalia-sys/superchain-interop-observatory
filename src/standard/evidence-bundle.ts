@@ -40,7 +40,7 @@ export interface SerializedEvidenceObservation {
   requestedBlock: string;
   observedAt: string;
   status: "OBSERVED" | "MISSING_BLOCK" | "ERROR";
-  errorCode?: "CHAIN_ID_MISMATCH" | "RPC_ERROR";
+  errorCode?: "CHAIN_ID_MISMATCH" | "BLOCK_MISMATCH" | "RPC_ERROR";
   block?: {
     chainId: string;
     blockNumber: string;
@@ -278,7 +278,7 @@ export function validateEvidenceBundle(value: unknown): EvidenceBundleValidation
         }
       }
       if (rawObservation.status === "ERROR" &&
-          !["CHAIN_ID_MISMATCH", "RPC_ERROR"].includes(String(rawObservation.errorCode))) {
+          !["CHAIN_ID_MISMATCH", "BLOCK_MISMATCH", "RPC_ERROR"].includes(String(rawObservation.errorCode))) {
         errors.push("Error observation requires a recognized error code at index " + index);
       }
     }
