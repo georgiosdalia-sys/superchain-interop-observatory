@@ -96,7 +96,7 @@ This repository is the clean starting point for the Superchain Interop Observato
 
 The initial development focus is specification alignment, architecture, and a testable dependency graph core.
 
-Features will be marked complete only after implementation and testing in this repository.
+M5 is VERIFIED. M6 implementation is underway in a Draft pull request; it is not complete until its acceptance checks and CI pass.\n\nFeatures will be marked complete only after implementation and testing in this repository.
 
 Contributing
 
