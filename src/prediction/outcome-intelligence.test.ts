@@ -182,3 +182,43 @@ describe("predictive outcome intelligence", () => {
     expect("probability" in report).toBe(false);
   });
 });
+
+
+  it("preserves source snapshot provenance in each forecast", () => {
+    const input = series("dropped", [1, 2, 3]);
+    const report = generateOutcomeIntelligence({
+      reportId: "provenance",
+      generatedAtMs: 3000,
+      horizonMs: 1000,
+      series: [input],
+    });
+    expect(report.forecasts[0]?.sourceIds).toEqual([
+      "source-0",
+      "source-1",
+      "source-2",
+    ]);
+  });
+
+  it("refuses to forecast from observations later than report generation time", () => {
+    const report = generateOutcomeIntelligence({
+      reportId: "future-data",
+      generatedAtMs: 1500,
+      horizonMs: 1000,
+      series: [series("future", [1, 2, 3])],
+    });
+    expect(report.overallSignal).toBe("INSUFFICIENT_EVIDENCE");
+    expect(report.forecasts[0]?.evidenceStatus).toBe("INCOMPLETE");
+    expect(report.forecasts[0]?.explanation).toContain("beyond the report generation time");
+  });
+
+  it("rejects duplicate metric keys and invalid snapshot measurements", () => {
+    const duplicate = snapshot("duplicate-metric", 1000, 1);
+    duplicate.metrics.push({ ...duplicate.metrics[0]! });
+    expect(() => buildOutcomeMetricSeries([duplicate]))
+      .toThrow("Metric keys within a snapshot must be unique");
+
+    expect(() => buildOutcomeMetricSeries([{
+      ...snapshot("negative-time", 1000, 1),
+      measuredAtMs: -1,
+    }])).toThrow("non-negative");
+  });
