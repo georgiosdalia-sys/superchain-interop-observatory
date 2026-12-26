@@ -112,7 +112,7 @@ export function analyzeSafety(
       state = "UNKNOWN";
       reasons.push("INCOMPLETE_OR_UNKNOWN_EVIDENCE");
     } else if (!accepts(labels[0]!, view)) {
-      state = labels[0]! === "unsafe" || labels[0]! === "local-safe" ? "UNSAFE" : "UNKNOWN";
+      state = labels[0]! === "unsafe" ? "UNSAFE" : "UNKNOWN";
       reasons.push("LABEL_BELOW_VIEW_THRESHOLD");
       incidents.push({ type: "SAFETY_BELOW_THRESHOLD", block, evidence });
     }
