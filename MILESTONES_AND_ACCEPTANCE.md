@@ -626,27 +626,41 @@ reorganization will occur, a protocol safety verdict, or a recommendation to
 intervene. `NO_EXPOSURE_OBSERVED` does not mean SAFE. Output is bounded by
 the completeness and correctness of the supplied graph/evidence.
 
-### M6 — Prediction & Recovery Intelligence (PLANNED)
+### M6 — Prediction & Recovery Intelligence (IN_PROGRESS)
 
-Objective: derive evidence-bounded forecasts and recovery guidance from
-verified dependency-risk and preflight outputs.
+Objective: derive evidence-bounded conditional projections and read-only
+recovery guidance from verified M5 dependency-risk and preflight outputs.
 
-Planned capabilities:
-- Explicitly conditional scenario projections, not claims about future chain
-  state or protocol consensus.
-- Recovery impact timelines and affected dependency sets.
-- Confidence/uncertainty represented through evidence completeness and
-  scenario assumptions, not an arbitrary score.
-- Alternative recovery scenarios with deterministic comparison.
-- Clear separation between observed facts, scenario assumptions, and derived
-  projections.
+#### Implemented in this branch
+- Convert M5 preflight reports into conditional projections:
+  `CONDITIONAL_IMPACT`, `NO_EXPOSURE_OBSERVED`, or `UNRESOLVED`.
+- Preserve source scenario ID, evidence completeness, affected block refs,
+  confirmed/uncertain dependency counts, assumptions, and limitations.
+- Generate recovery checklists limited to re-observation, dependency replay,
+  message-evidence revalidation, missing-evidence recollection, and reassessment.
+- Compare alternative scenarios by explicit evidence/impact counts in stable
+  scenario-ID order; no probability or risk score is calculated.
 
-Acceptance:
-- [ ] Every projection identifies its assumptions and evidence inputs.
-- [ ] Unknown or incomplete evidence cannot produce a definitive prediction.
-- [ ] Recovery scenarios are deterministic and reproducible.
-- [ ] No transaction, protocol, or sequencer intervention is performed.
-- [ ] Tests cover incomplete evidence, competing scenarios, and reorg cases.
+#### Acceptance
+- [x] Every projection references its source preflight scenario and preserves
+      its evidence completeness.
+- [x] Unknown or incomplete evidence produces UNRESOLVED, never a definitive
+      conditional impact claim.
+- [x] Conditional impact statements are explicitly dependent on the supplied
+      hypothetical scenario.
+- [x] Recovery guidance is read-only and contains no transaction or protocol
+      intervention.
+- [x] Alternative scenarios are compared using explicit evidence and impact
+      counts without ranking by probability or severity.
+- [x] Tests cover confirmed exposure, incomplete evidence, no observed
+      exposure, alternative scenarios, and duplicate IDs.
+- [x] Operator guidance and prediction boundaries are documented.
+- [ ] Final CI and scope review before M6 can be VERIFIED.
+
+#### Scope
+M6 does not estimate probability or timing of reorganization, forecast
+canonical chain state, or claim protocol safety/finality. The output inherits
+all limitations of the source M5 preflight and supplied graph evidence.
 
 ### M7 — Simulation & Resilience Testing (PLANNED)
 
