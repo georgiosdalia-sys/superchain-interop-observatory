@@ -379,30 +379,39 @@ The initial development priority is:
 ---
 
 End of Milestones and Acceptance Criteria.
-## M4 — Implementation status
+## M4 — VERIFIED
 
-The safety-analysis module and regression tests are under review in
-`fix/m4-safety-analysis-hardening`, tracked by PR #4.
+M4 safety analysis and incident intelligence has passed its defined acceptance
+criteria on the implementation branch `fix/m4-safety-analysis-hardening`.
 
-Verified by GitHub Actions on commit
-`05decbd812909e618471245f062fe4a524634615`:
-- Dependency installation passed.
-- TypeScript typecheck passed.
-- Production build passed.
-- Complete Vitest test command passed.
+Verification evidence:
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51950599846
+- Verified commit: `dc332dcfb8ad83500a6716dd7534a0bd44005866`
+- Dependency installation: passed.
+- TypeScript typecheck: passed.
+- Production build: passed.
+- Complete Vitest suite: passed.
 
-The added regression coverage includes multi-hop dependency propagation
-independent of edge insertion order and supported self-referential cycles.
-The analysis preserves missing and uncertain dependencies as UNKNOWN, and
-keeps local-safe distinct from explicitly unsafe in stricter safety views.
+Acceptance review:
+- [x] Safety terminology and the distinction between Verifier and Supervisor
+      views are documented against the official OP Stack specifications.
+- [x] Observed labels are retained separately from derived analytical states.
+- [x] Dependency evidence is evaluated conservatively and propagated
+      deterministically, including escalation when stronger invalid evidence
+      is discovered.
+- [x] Missing observations and incomplete dependencies produce UNKNOWN.
+- [x] Conflicting observations produce INCONCLUSIVE.
+- [x] RPC agreement is not treated as proof of canonicality.
+- [x] Protocol finality is not independently claimed.
+- [x] Incidents retain block references and supporting evidence.
+- [x] Reports include assumptions and implementation limitations.
+- [x] Automated tests cover supported, unsafe, conflicting, incomplete,
+      non-canonical, multi-hop dependency, cycle, and invalid-dependency cases.
 
-Remaining acceptance work:
-- Complete a line-by-line review of safety-view semantics against the current
-  OP Stack Supervisor and Verifier specifications.
-- Expand incident-report and malformed/conflicting evidence coverage.
-- Verify that every M4 acceptance criterion is covered by executable tests
-  or documented evidence.
-- Review assumptions and limitations before marking M4 VERIFIED.
+Scope boundary:
+M4 is verified as SIO's conservative analytical safety component. It is not
+an implementation of the OP Stack Supervisor or Verifier and does not claim
+independent protocol validity, data-availability verification, canonicality,
+or finality.
 
-The passing CI run does not by itself establish full protocol equivalence.
-M4 remains IN_PROGRESS and is not marked VERIFIED.
+M4 status: VERIFIED. M5 may begin after this change is integrated into main.
