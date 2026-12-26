@@ -38,7 +38,7 @@ function fixture(reverse = false) {
   };
   return {
     blocks: reverse ? [b, a] : [a, b],
-    dependencies: reverse ? [{ ...edge, source: b, dependent: a }] : [edge],
+    dependencies: [edge],
   };
 }
 const provenance = {
