@@ -37,3 +37,6 @@ jobs:
 
       - name: Synthetic graph benchmark smoke test
         run: node benchmarks/graph-benchmark.mjs 1000 5000 10000
+
+      - name: Resilience network benchmark smoke test
+        run: node benchmarks/network-benchmark.mjs 100 500 1000
