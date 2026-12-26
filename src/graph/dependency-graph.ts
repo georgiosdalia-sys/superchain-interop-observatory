@@ -60,13 +60,27 @@ function isZeroHash(value: BlockHash): boolean {
 export class DependencyGraph {
   private readonly blocks = new Map<string, BlockNode>();
   private readonly dependencies = new Map<string, DependencyEdge>();
+  private readonly outgoingDependencies = new Map<string, Map<string, DependencyEdge>>();
+  private readonly incomingDependencies = new Map<string, Map<string, DependencyEdge>>();
 
   addBlock(block: BlockNode): void {
     this.blocks.set(getBlockKey(block), cloneBlock(block));
   }
 
   addDependency(edge: DependencyEdge): void {
-    this.dependencies.set(getDependencyKey(edge), cloneDependency(edge));
+    const key = getDependencyKey(edge);
+    const cloned = cloneDependency(edge);
+    this.dependencies.set(key, cloned);
+
+    const sourceKey = getBlockKey(edge.source);
+    const outgoing = this.outgoingDependencies.get(sourceKey) ?? new Map<string, DependencyEdge>();
+    outgoing.set(key, cloned);
+    this.outgoingDependencies.set(sourceKey, outgoing);
+
+    const dependentKey = getBlockKey(edge.dependent);
+    const incoming = this.incomingDependencies.get(dependentKey) ?? new Map<string, DependencyEdge>();
+    incoming.set(key, cloned);
+    this.incomingDependencies.set(dependentKey, incoming);
   }
 
   getBlock(ref: BlockRef): BlockNode | undefined {
@@ -83,17 +97,38 @@ export class DependencyGraph {
   }
 
   getOutgoingDependencies(ref: BlockRef): DependencyEdge[] {
-    const key = getBlockKey(ref);
-    return [...this.dependencies.values()]
-      .filter((edge) => getBlockKey(edge.source) === key)
+    return [...(this.outgoingDependencies.get(getBlockKey(ref))?.values() ?? [])]
+      .sort((a, b) => getDependencyKey(a).localeCompare(getDependencyKey(b)))
       .map(cloneDependency);
   }
 
   getIncomingDependencies(ref: BlockRef): DependencyEdge[] {
-    const key = getBlockKey(ref);
-    return [...this.dependencies.values()]
-      .filter((edge) => getBlockKey(edge.dependent) === key)
+    return [...(this.incomingDependencies.get(getBlockKey(ref))?.values() ?? [])]
+      .sort((a, b) => getDependencyKey(a).localeCompare(getDependencyKey(b)))
       .map(cloneDependency);
+  }
+
+  getReachableBlocks(start: BlockRef): BlockRef[] {
+    const visited = new Map<string, BlockRef>();
+    const queue: BlockRef[] = [{ ...start }];
+    visited.set(getBlockKey(start), { ...start });
+
+    for (let index = 0; index < queue.length; index += 1) {
+      const current = queue[index];
+      if (current === undefined) continue;
+
+      for (const edge of this.getOutgoingDependencies(current)) {
+        const key = getBlockKey(edge.dependent);
+        if (visited.has(key)) continue;
+        const dependent = { ...edge.dependent };
+        visited.set(key, dependent);
+        queue.push(dependent);
+      }
+    }
+
+    return [...visited.values()].sort((a, b) =>
+      getBlockKey(a).localeCompare(getBlockKey(b)),
+    );
   }
 
   getMissingDependencyBlocks(): BlockRef[] {
@@ -298,6 +333,8 @@ export class DependencyGraph {
   clear(): void {
     this.blocks.clear();
     this.dependencies.clear();
+    this.outgoingDependencies.clear();
+    this.incomingDependencies.clear();
   }
 
   getStats(): {
