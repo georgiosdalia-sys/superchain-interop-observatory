@@ -80,7 +80,7 @@ Development Roadmap
 - M8: Public Observatory, Resilience Passport & Developer API (VERIFIED).
 - M9: Resilience Simulation Network (VERIFIED).
 - M10: Predictive Outcome Intelligence (VERIFIED).
-- M11: Open Standard & External Integrations (IN_PROGRESS).
+- M11: Open Standard & External Integrations (VERIFIED).
 - M12: Full Public Infrastructure and ecosystem adoption (PLANNED).
 
 Performance and Correctness Goals

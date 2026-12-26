@@ -23,5 +23,21 @@
   },
   "limitations": [
     "External fixture demonstrates format compatibility only."
+  ],
+  "observations": [
+    {
+      "endpointId": "external-rpc-a",
+      "endpointIdentity": "https://rpc-a.example.test",
+      "requestedBlock": "100",
+      "observedAt": "2026-12-26T11:59:30.000Z",
+      "status": "OBSERVED",
+      "block": {
+        "chainId": "10",
+        "blockNumber": "100",
+        "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "parentHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "timestamp": 1766750340
+      }
+    }
   ]
 }

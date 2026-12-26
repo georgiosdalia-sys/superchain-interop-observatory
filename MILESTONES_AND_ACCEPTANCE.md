@@ -879,51 +879,58 @@ forecast canonical chain state, or establish protocol safety, validity,
 canonicality, or finality. Synthetic simulation data is not production
 historical evidence.
 
-### M11 — Open Standard & External Integrations (IN_PROGRESS)
+### M11 — Open Standard & External Integrations (VERIFIED)
 
 Objective: establish a versioned, deterministic evidence interchange standard
 and a read-only adapter contract for external ecosystem integrations.
 
-#### Implemented in this branch
-- SIO Evidence Bundle v1.0.0 envelope for block and dependency graph evidence.
+#### Implemented
+- SIO Evidence Bundle v1.0.0 envelope for block, endpoint-observation, and
+  dependency evidence.
 - JSON Schema published at `schemas/sio-evidence-bundle-v1.schema.json`.
-- BigInt-safe decimal block-number serialization.
-- Deterministic block/dependency ordering and versioned JSON import/export.
-- Strict validation for provenance, timestamps, block references, message
-  identifiers, evidence status, and malformed nested input.
-- Read-only `EvidenceSourceAdapter` interface and registry with stable
-  adapter IDs, versions, declared capabilities, request validation, bundle
+- BigInt-safe decimal block-number serialization and deterministic canonical
+  ordering of blocks, dependencies, observations, and limitations.
+- Strict import validation for schema version, provenance, timestamps, block
+  references, message identifiers, endpoint observations, and evidence status.
+- Endpoint provenance is sanitized; query strings/fragments are omitted and
+  embedded credentials are rejected.
+- Read-only `EvidenceSourceAdapter` interface and registry with stable IDs,
+  versions, declared capabilities, request range validation, bundle
   validation, and provenance matching.
-- Capability set contains read operations only; no signing, transaction
-  submission, or write RPC operation is exposed.
-- Standard and adapter SDK documentation.
+- Reference `RpcObservationEvidenceAdapter` collects bounded block ranges
+  from HTTP(S) endpoints, checks chain identity and block height, and retains
+  observed, missing, and error responses separately.
+- Independent JavaScript reference consumer validates the v1 fixture without
+  importing the SIO implementation.
 
 #### Acceptance
 - [x] Versioned interchange envelope and JSON Schema are published.
 - [x] Block numbers round-trip safely without JavaScript number precision loss.
-- [x] Import/export is deterministic and preserves evidence status.
+- [x] Import/export is deterministic and preserves endpoint provenance and
+      evidence status.
 - [x] Unknown schema versions and malformed nested payloads are rejected.
 - [x] Adapter registry enforces unique IDs and provenance consistency.
 - [x] Adapter contract exposes read-only capabilities only.
 - [x] Request chain selection and block ranges are validated.
-- [x] Tests cover deterministic round-trip, malformed bundles, duplicate
-      adapters, invalid ranges, and provenance mismatch.
+- [x] Reference RPC adapter preserves endpoint disagreement and errors.
+- [x] Independent consumer conformance fixture validates the v1 bundle.
+- [x] Tests cover deterministic round-trip, malformed bundles, endpoint
+      provenance, duplicate adapters, invalid ranges, and external consumption.
 - [x] Standard and external adapter integration guidance are documented.
-- [x] Add an external-style v1 JSON compatibility fixture and strict schema validation.
-- [ ] Add a separately maintained external consumer conformance test.
-- [x] Foundation CI and scope review passed; M11 remains IN_PROGRESS pending an independently maintained external consumer conformance test.
+- [x] Independent reference consumer conformance and final scope review passed.
 
-#### Foundation CI verification
-- Implementation head: `54553b92a1f289ba1293e7512d69d951a823de60`.
-- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51957646903
-- Result: SUCCESS — install, typecheck, build, 128 tests across 16 files, and
-  graph/network benchmark smoke tests passed.
+#### Final CI verification
+- Final implementation commit: `3ab9edbdb65554a194ff1a84f7aa0da30c5a1c24`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51958450371
+- Result: SUCCESS — install, typecheck, build, 148 tests across 20 files,
+  graph benchmark smoke tests, and resilience network benchmark smoke tests.
 
 #### Scope
-M11 provides an open data contract and adapter SDK, not a claim that external
-providers have already integrated or certified compatibility. Provider-specific
-production adapters, independent conformance, and ecosystem adoption remain
-future work. Bundles are evidence containers, not protocol proofs.
+M11 provides an open data contract, a reference JSON-RPC adapter, an adapter
+SDK, and an independently executed reference consumer. It does not claim that
+third-party providers have already integrated or certified compatibility.
+Bundles are evidence containers, not protocol proofs. Third-party
+certification and additional provider integrations remain future work.
 
 ### M12 — Full Public Infrastructure (PLANNED)
 
