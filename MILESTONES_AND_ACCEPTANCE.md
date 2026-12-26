@@ -498,3 +498,48 @@ implementation claims are made.
 **M5 status: VERIFIED.** The defined M5 acceptance criteria have passed at
 the controlled scope above. Broader protocol-level validation and an
 independently labelled ground-truth corpus remain future work.
+
+## M6 — Multi-Chain Resilience Observation (IN_PROGRESS)
+
+### Objective
+Establish a read-only observation coordinator for configured OP Stack chains
+that compares independently configured RPC endpoint observations while
+preserving endpoint provenance and uncertainty. This is the first operational
+resilience layer built on the verified graph, evidence, and benchmark core.
+
+### Deliverables
+- Explicit chain and endpoint configuration with a configuration version.
+- Endpoint chain-identity checks before block observations are accepted.
+- Parallel block observation across configured endpoints.
+- Per-endpoint success, missing-block, mismatch, and transport-error records.
+- Conservative aggregate outcomes for agreement, disagreement, partial
+  availability, and total unavailability.
+- Deterministic tests and documented read-only/security boundaries.
+
+### Acceptance Criteria
+- [ ] Chain ID and configuration version are explicit and validated.
+- [ ] Endpoint IDs are unique within a chain configuration.
+- [ ] Only HTTP(S) read-only RPC clients are used.
+- [ ] Endpoint chain identity is checked before accepting block data.
+- [ ] Observations retain endpoint ID, endpoint URL identity, timestamp,
+      requested block, and returned block reference.
+- [ ] Endpoint failures and null block responses remain explicit; they are
+      never silently converted into successful observations.
+- [ ] Aggregate outcomes distinguish AGREEMENT, DISAGREEMENT, PARTIAL, and
+      UNAVAILABLE without selecting a canonical endpoint or using majority vote.
+- [ ] One endpoint failure does not erase successful observations from others.
+- [ ] Identical recorded endpoint responses produce deterministic aggregate
+      classifications and stable ordering.
+- [ ] Tests cover chain-ID mismatch, agreement, disagreement, partial failure,
+      missing blocks, and total unavailability.
+- [ ] No private keys, signing, transaction submission, or write RPC methods
+      are introduced.
+- [ ] Operational assumptions and limitations are documented.
+
+### Scope Boundary
+M6 observes and compares RPC responses. Agreement is not proof of provider
+independence, canonicality, validity, safety, or finality. This milestone does
+not implement continuous polling, persistent storage, live Superchain network
+monitoring, or the OP Stack Supervisor/Verifier.
+
+M6 must be verified by automated tests and CI before the next milestone.
