@@ -74,7 +74,7 @@ Development Roadmap
 - M2: Cross-chain evidence ingestion and validation.
 - M3: Deterministic replay and reorganization-impact analysis.
 - M4: Safety-state analysis and incident reporting.
-- M5: Dependency Risk Intelligence & Preflight (IN_PROGRESS).
+- M5: Dependency Risk Intelligence & Preflight (VERIFIED).
 - M6: Prediction & Recovery Intelligence (PLANNED).
 - M7: Simulation & Resilience Testing (PLANNED).
 - M8: Public Observatory, Resilience Passport & Developer API (PLANNED).
@@ -103,7 +103,7 @@ This repository is the clean starting point for the Superchain Interop Observato
 
 The initial development focus is specification alignment, architecture, and a testable dependency graph core.
 
-The validation/benchmarking and multi-chain observation foundations are implemented. Strategic M5 (Dependency Risk Intelligence & Preflight) is IN_PROGRESS; M6–M12 remain sequential roadmap targets.
+M5 (Dependency Risk Intelligence & Preflight) is VERIFIED. Validation/benchmarking and multi-chain observation remain supporting engineering foundations. M6 (Prediction & Recovery Intelligence) is next; M7–M12 remain sequential roadmap targets.
 
 Features will be marked complete only after implementation and testing in this repository.
 
