@@ -609,7 +609,7 @@ specified hypothetical source-block reorganization.
 - [x] Tests cover direct and multi-hop cross-chain exposure, uncertain and
       conflicting evidence, missing graph data, cyclic dependencies, and
       empty scenarios.
-- [ ] Add independent scenario fixtures and operator-facing usage guidance.
+- [x] Add independent scenario fixtures and operator-facing usage guidance.
 - [ ] Final CI and scope review before M5 can be VERIFIED.
 
 #### Scope
