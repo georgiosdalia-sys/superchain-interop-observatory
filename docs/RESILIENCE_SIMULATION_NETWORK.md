@@ -82,3 +82,14 @@ elapsed wall-clock time, topology size, delivered-node count, scheduled and
 successful deliveries, drops, convergence, and Node/platform metadata.
 CI runs the same harness as a smoke test. These are synthetic single-run
 baselines on shared CI runners, not production capacity guarantees.
+
+## Replay fixtures and recovery
+
+Use `serializeResilienceNetworkScenario` to export a stable JSON fixture;
+bigint block numbers are encoded as decimal strings. Use
+`deserializeResilienceNetworkScenario` to validate and restore the fixture
+before replay. Identical fixtures produce identical simulation reports.
+
+A restored link does not retroactively deliver observations dropped during an
+outage. The scenario must explicitly publish or replay the observation again
+after connectivity is restored. This behavior is tested and documented.
