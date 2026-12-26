@@ -146,46 +146,80 @@ export function createEvidenceBundle(
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validBlockRef(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return typeof value.chainId === "string" && value.chainId.trim().length > 0 &&
+    typeof value.blockNumber === "string" &&
+    /^(0|[1-9][0-9]*)$/.test(value.blockNumber) &&
+    typeof value.blockHash === "string" &&
+    /^0x[0-9a-f]{64}$/i.test(value.blockHash);
+}
+
 export function validateEvidenceBundle(value: unknown): EvidenceBundleValidation {
   const errors: string[] = [];
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return { valid: false, errors: ["Bundle must be a JSON object"] };
   }
-  const bundle = value as Partial<SioEvidenceBundle>;
+  const bundle = value as unknown as Partial<SioEvidenceBundle>;
   if (bundle.bundleType !== SIO_EVIDENCE_BUNDLE_TYPE) errors.push("Unsupported bundle type");
   if (bundle.schemaVersion !== SIO_EVIDENCE_BUNDLE_VERSION) errors.push("Unsupported schema version");
   if (typeof bundle.bundleId !== "string" || !bundle.bundleId.trim()) errors.push("Bundle ID is required");
   if (typeof bundle.createdAt !== "string" || !Number.isFinite(Date.parse(bundle.createdAt))) {
     errors.push("Bundle creation time is invalid");
   }
-  if (!bundle.provenance || typeof bundle.provenance.adapterId !== "string" ||
-      typeof bundle.provenance.adapterVersion !== "string" ||
-      typeof bundle.provenance.sourceId !== "string" ||
-      typeof bundle.provenance.collectedAt !== "string" ||
-      !Number.isFinite(Date.parse(bundle.provenance.collectedAt))) {
+
+  const provenance = isRecord(bundle.provenance) ? bundle.provenance : null;
+  if (!provenance ||
+      typeof provenance.adapterId !== "string" || !provenance.adapterId.trim() ||
+      typeof provenance.adapterVersion !== "string" || !provenance.adapterVersion.trim() ||
+      typeof provenance.sourceId !== "string" || !provenance.sourceId.trim() ||
+      typeof provenance.collectedAt !== "string" ||
+      !Number.isFinite(Date.parse(provenance.collectedAt)) ||
+      (provenance.sourceEndpoint !== undefined && typeof provenance.sourceEndpoint !== "string")) {
     errors.push("Bundle provenance is incomplete or invalid");
   }
-  if (!bundle.graph || !Array.isArray(bundle.graph.blocks) ||
-      !Array.isArray(bundle.graph.dependencies)) {
+
+  const graph = isRecord(bundle.graph) ? bundle.graph : null;
+  if (!graph || !Array.isArray(graph.blocks) || !Array.isArray(graph.dependencies)) {
     errors.push("Graph blocks and dependencies are required arrays");
   } else {
-    for (const [index, block] of bundle.graph.blocks.entries()) {
-      if (!/^(0|[1-9][0-9]*)$/.test(block.blockNumber) ||
-          !block.chainId || !/^0x[0-9a-f]{64}$/i.test(block.blockHash) ||
-          !/^0x[0-9a-f]{64}$/i.test(block.parentHash) ||
-          !Number.isFinite(block.timestamp)) {
+    for (const [index, rawBlock] of graph.blocks.entries()) {
+      if (!validBlockRef(rawBlock) || !isRecord(rawBlock) ||
+          typeof rawBlock.parentHash !== "string" ||
+          !/^0x[0-9a-f]{64}$/i.test(rawBlock.parentHash) ||
+          typeof rawBlock.timestamp !== "number" ||
+          !Number.isFinite(rawBlock.timestamp) || rawBlock.timestamp < 0) {
         errors.push("Invalid block at index " + index);
       }
     }
-    for (const [index, edge] of bundle.graph.dependencies.entries()) {
-      if (!/^(0|[1-9][0-9]*)$/.test(edge.source.blockNumber) ||
-          !/^(0|[1-9][0-9]*)$/.test(edge.dependent.blockNumber) ||
-          !/^(0|[1-9][0-9]*)$/.test(edge.messageIdentifier.blockNumber) ||
-          !["CONFIRMED", "INCOMPLETE", "CONFLICTING", "UNKNOWN"].includes(edge.evidenceStatus)) {
+    for (const [index, rawEdge] of graph.dependencies.entries()) {
+      if (!isRecord(rawEdge)) {
+        errors.push("Invalid dependency at index " + index);
+        continue;
+      }
+      const message = isRecord(rawEdge.messageIdentifier)
+        ? rawEdge.messageIdentifier
+        : null;
+      if (!validBlockRef(rawEdge.source) || !validBlockRef(rawEdge.dependent) ||
+          !message ||
+          typeof message.origin !== "string" ||
+          !/^0x[0-9a-f]{40}$/i.test(message.origin) ||
+          typeof message.blockNumber !== "string" ||
+          !/^(0|[1-9][0-9]*)$/.test(message.blockNumber) ||
+          !Number.isInteger(message.logIndex) || (message.logIndex as number) < 0 ||
+          typeof message.timestamp !== "number" || !Number.isFinite(message.timestamp) ||
+          typeof message.chainId !== "string" || !message.chainId.trim() ||
+          rawEdge.origin !== "MESSAGE_RELAY" ||
+          !["CONFIRMED", "INCOMPLETE", "CONFLICTING", "UNKNOWN"].includes(String(rawEdge.evidenceStatus))) {
         errors.push("Invalid dependency at index " + index);
       }
     }
   }
+
   if (!Array.isArray(bundle.limitations) ||
       bundle.limitations.some(item => typeof item !== "string")) {
     errors.push("Limitations must be a string array");
