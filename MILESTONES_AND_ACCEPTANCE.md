@@ -446,6 +446,17 @@ Current implementation evidence (pending CI verification):
 - Added benchmark usage/limitations documentation and a CI smoke run at
   1,000 and 5,000 blocks.
 
+False-positive / false-negative assessment boundary:
+- Existing fixtures exercise conservative rejection of missing observations,
+  conflicting provider labels, incomplete/unknown evidence, non-canonical
+  blocks, and unsupported dependency propagation.
+- These fixtures are useful false-positive controls: uncertainty is not
+  promoted to positive support, and a dependency cycle alone is not marked
+  unsafe.
+- A measured false-negative rate cannot be claimed from synthetic fixtures
+  alone. That requires an independently labelled ground-truth corpus with
+  representative protocol cases; this repository does not yet contain one.
+
 Still outstanding before M5 can be VERIFIED:
 - Confirm the new CI run passes, including benchmark execution.
 - Record actual benchmark output and the exact runner environment.
