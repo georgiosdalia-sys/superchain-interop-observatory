@@ -74,7 +74,7 @@ Development Roadmap
 - M2: Cross-chain evidence ingestion and validation.
 - M3: Deterministic replay and reorganization-impact analysis.
 - M4: Safety-state analysis and incident reporting.
-- M5: Reproducible benchmarks and controlled test-environment evaluation.
+- M5: Reproducible benchmarks and controlled test-environment evaluation (VERIFIED).\n- M6: Multi-chain resilience observation, endpoint identity, and disagreement reporting (IN_PROGRESS).
 
 Performance and Correctness Goals
 
