@@ -103,8 +103,8 @@ The repository has progressed through the dependency graph, evidence, safety,
 risk/preflight, prediction/recovery, controlled simulation, public Observatory,
 and multi-node simulation foundations.
 
-M5–M9 are VERIFIED at their documented scopes. M10 (Predictive Outcome
-Intelligence) is next; M11–M12 remain sequential roadmap targets. The project
+M5–M11 are VERIFIED at their documented scopes. M12 (Full Public
+Infrastructure and ecosystem adoption) is the final roadmap milestone. The project
 remains read-only and does not claim independent protocol finality.
 
 Features will be marked complete only after implementation and testing in this repository.
