@@ -673,7 +673,7 @@ M6 does not estimate probability or timing of reorganization, forecast
 canonical chain state, or claim protocol safety/finality. The output inherits
 all limitations of the source M5 preflight and supplied graph evidence.
 
-### M7 — Simulation & Resilience Testing (IN_PROGRESS)
+### M7 — Simulation & Resilience Testing (VERIFIED)
 
 Objective: validate M5 risk/preflight and M6 conditional recovery behavior
 against controlled, repeatable multi-chain fault and reorganization scenarios.
@@ -703,13 +703,18 @@ against controlled, repeatable multi-chain fault and reorganization scenarios.
       cross-chain dependencies in the deterministic graph model.
 - [x] Combined observation loss and dependency uncertainty remain explicitly
       INCOMPLETE/UNRESOLVED.
-- [ ] Final CI and scope review before M7 can be VERIFIED.
+- [x] Final CI and scope review passed.
+
+#### Final verification
+- PR #10 merged to `main` as commit `0f79b9bb5e20416dc5b96f2f89c4a150d1e95a66`.
+- GitHub Actions run `51954764076`: SUCCESS — install, typecheck, build,
+  87 tests across 10 files, and benchmark smoke tests passed.
 
 #### Scope
-M7 currently provides controlled in-memory fault injection, not a live
-multi-node chaos-testing network. It does not estimate event probabilities,
-control sequencers, submit transactions, or establish protocol validity,
-canonicality, or finality.
+M7 provides controlled in-memory fault injection, not a live multi-node
+chaos-testing network. It does not estimate event probabilities, control
+sequencers, submit transactions, or establish protocol validity, canonicality,
+or finality.
 
 ### M8 — Public Observatory, Resilience Passport & Developer API (PLANNED)
 
