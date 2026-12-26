@@ -51,6 +51,17 @@ function sorted(values: string[]): string[] {
   return [...new Set(values)].sort();
 }
 
+function setDerivedState(
+  result: BlockSafetyResult,
+  state: SafetyState,
+  reason: string,
+): boolean {
+  if (result.state !== "SUPPORTED") return false;
+  result.state = state;
+  result.reasons.push(reason);
+  return true;
+}
+
 export function analyzeSafety(
   graph: DependencyGraph,
   observations: readonly SafetyObservation[],
@@ -59,6 +70,11 @@ export function analyzeSafety(
   const refs = new Map<string, BlockRef>();
   const byBlock = new Map<string, SafetyObservation[]>();
   const incidents: SafetyIncident[] = [];
+  const dependencies = graph.getDependencies().sort((a, b) =>
+    `${getBlockKey(a.source)}|${getBlockKey(a.dependent)}`.localeCompare(
+      `${getBlockKey(b.source)}|${getBlockKey(b.dependent)}`,
+    ),
+  );
 
   for (const block of graph.getBlocks()) refs.set(getBlockKey(block), block);
   for (const missing of graph.getMissingDependencyBlocks())
@@ -73,7 +89,6 @@ export function analyzeSafety(
   }
 
   const results: BlockSafetyResult[] = [];
-
   for (const [key, block] of [...refs.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const items = byBlock.get(key) ?? [];
     const labels = sorted(items.map(x => x.label)) as ProtocolSafetyLabel[];
@@ -108,12 +123,11 @@ export function analyzeSafety(
   const resultMap = new Map(results.map(x => [getBlockKey(x.block), x]));
   const known = new Set(graph.getBlocks().map(getBlockKey));
 
-  for (const edge of graph.getDependencies()) {
+  // Missing endpoints and uncertain edges are explicit uncertainty, never positive support.
+  for (const edge of dependencies) {
     const sourceKey = getBlockKey(edge.source);
     const targetKey = getBlockKey(edge.dependent);
     const target = resultMap.get(targetKey);
-    const source = resultMap.get(sourceKey);
-
     if (!known.has(sourceKey) || !known.has(targetKey)) {
       incidents.push({
         type: "MISSING_DEPENDENCY_BLOCK",
@@ -121,10 +135,7 @@ export function analyzeSafety(
         relatedBlock: edge.source,
         evidence: [`${sourceKey}->${targetKey}`],
       });
-      if (target?.state === "SUPPORTED") {
-        target.state = "UNKNOWN";
-        target.reasons.push("MISSING_DEPENDENCY_BLOCK");
-      }
+      if (target) setDerivedState(target, "UNKNOWN", "MISSING_DEPENDENCY_BLOCK");
     } else if (edge.evidenceStatus !== "CONFIRMED") {
       incidents.push({
         type: "UNCERTAIN_DEPENDENCY",
@@ -132,38 +143,63 @@ export function analyzeSafety(
         relatedBlock: edge.source,
         evidence: [`${sourceKey}->${targetKey}`, edge.evidenceStatus],
       });
-      if (target?.state === "SUPPORTED") {
-        target.state = "UNKNOWN";
-        target.reasons.push("UNCERTAIN_DEPENDENCY");
-      }
-    } else if (source && source.state !== "SUPPORTED") {
-      incidents.push({
-        type: "DEPENDENCY_OUTSIDE_VIEW",
-        block: edge.dependent,
-        relatedBlock: edge.source,
-        evidence: [`source-state:${source.state}`],
-      });
-      if (target?.state === "SUPPORTED") {
-        target.state = source.state === "INVALID" ? "INVALID" : "UNKNOWN";
-        target.reasons.push("DEPENDENCY_NOT_SUPPORTED");
+      if (target) setDerivedState(target, "UNKNOWN", "UNCERTAIN_DEPENDENCY");
+    }
+  }
+
+  // Propagate dependency results to a fixed point. This removes edge-order dependence
+  // and handles arbitrarily long dependency chains deterministically.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const edge of dependencies) {
+      const source = resultMap.get(getBlockKey(edge.source));
+      const target = resultMap.get(getBlockKey(edge.dependent));
+      if (!source || !target || source.state === "SUPPORTED") continue;
+      const nextState: SafetyState = source.state === "INVALID" ? "INVALID" : "UNKNOWN";
+      if (setDerivedState(target, nextState, "DEPENDENCY_NOT_SUPPORTED")) {
+        changed = true;
+        incidents.push({
+          type: "DEPENDENCY_OUTSIDE_VIEW",
+          block: edge.dependent,
+          relatedBlock: edge.source,
+          evidence: [`source-state:${source.state}`],
+        });
       }
     }
   }
 
+  // A multi-node SCC or explicit self-loop is reported as unresolved. A cycle is
+  // not independently classified as protocol-invalid or protocol-unsafe.
+  const selfLoops = new Set(
+    dependencies
+      .filter(edge => getBlockKey(edge.source) === getBlockKey(edge.dependent))
+      .map(edge => getBlockKey(edge.source)),
+  );
   for (const component of graph.getStronglyConnectedComponents()) {
-    if (component.length > 1) {
-      incidents.push({
-        type: "DEPENDENCY_CYCLE",
-        block: component[0]!,
-        evidence: component.map(getBlockKey).sort(),
-      });
-      for (const ref of component) {
-        const result = resultMap.get(getBlockKey(ref));
-        if (result?.state === "SUPPORTED") {
-          result.state = "UNKNOWN";
-          result.reasons.push("CYCLE_REQUIRES_PROTOCOL_RESOLUTION");
-        }
-      }
+    const cyclic = component.length > 1 || selfLoops.has(getBlockKey(component[0]!));
+    if (!cyclic) continue;
+    incidents.push({
+      type: "DEPENDENCY_CYCLE",
+      block: component[0]!,
+      evidence: component.map(getBlockKey).sort(),
+    });
+    for (const ref of component) {
+      const result = resultMap.get(getBlockKey(ref));
+      if (result) setDerivedState(result, "UNKNOWN", "CYCLE_REQUIRES_PROTOCOL_RESOLUTION");
+    }
+  }
+
+  // Cycle uncertainty can affect downstream dependents too.
+  changed = true;
+  while (changed) {
+    changed = false;
+    for (const edge of dependencies) {
+      const source = resultMap.get(getBlockKey(edge.source));
+      const target = resultMap.get(getBlockKey(edge.dependent));
+      if (!source || !target || source.state === "SUPPORTED") continue;
+      if (setDerivedState(target, source.state === "INVALID" ? "INVALID" : "UNKNOWN",
+        "DEPENDENCY_NOT_SUPPORTED")) changed = true;
     }
   }
 
@@ -171,6 +207,11 @@ export function analyzeSafety(
     result.reasons = sorted(result.reasons);
     result.evidence = sorted(result.evidence);
   }
+  incidents.sort((a, b) =>
+    `${a.type}|${getBlockKey(a.block)}|${a.relatedBlock ? getBlockKey(a.relatedBlock) : ""}`.localeCompare(
+      `${b.type}|${getBlockKey(b.block)}|${b.relatedBlock ? getBlockKey(b.relatedBlock) : ""}`,
+    ),
+  );
 
   const states = results.map(x => x.state);
   const state: SafetyState =
@@ -185,6 +226,7 @@ export function analyzeSafety(
       "Labels are supplied observations, not independently verified protocol facts.",
       "Only confirmed evidence with explicitly canonical blocks can support a view.",
       "local-safe is not equivalent to cross-chain safe.",
+      "Dependency propagation is a conservative analytical rule, not an OP Stack protocol verdict.",
     ],
     limitations: [
       "This is not an OP Stack Supervisor or Verifier implementation.",
