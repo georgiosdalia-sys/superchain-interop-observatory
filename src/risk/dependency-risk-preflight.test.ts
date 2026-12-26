@@ -144,3 +144,33 @@ describe("dependency risk preflight", () => {
     })).toThrow("At least one");
   });
 });
+
+
+  it("reports conflicting evidence as uncertain and does not propagate through it", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 100n, 1);
+    const dependent = block("20", 200n, 2);
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+    graph.addDependency(dependency(source, dependent, 0, "CONFLICTING"));
+
+    const report = analyzeDependencyRiskPreflight(graph, scenario(source));
+    expect(report.assessment).toBe("INCOMPLETE");
+    expect(report.impactedBlocks).toHaveLength(1);
+    expect(report.uncertainDependencies[0]?.evidenceStatus).toBe("CONFLICTING");
+  });
+
+  it("terminates deterministically on confirmed dependency cycles", () => {
+    const graph = new DependencyGraph();
+    const a = block("10", 100n, 1);
+    const b = block("20", 200n, 2);
+    graph.addBlock(a);
+    graph.addBlock(b);
+    graph.addDependency(dependency(a, b, 0));
+    graph.addDependency(dependency(b, a, 1));
+
+    const report = analyzeDependencyRiskPreflight(graph, scenario(a));
+    expect(report.assessment).toBe("EXPOSURE_IDENTIFIED");
+    expect(report.impactedBlocks).toHaveLength(2);
+    expect(report.confirmedDependencies).toHaveLength(2);
+  });
