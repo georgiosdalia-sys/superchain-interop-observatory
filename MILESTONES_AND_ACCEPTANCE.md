@@ -817,10 +817,47 @@ M9 is a discrete-event transport/observation model, not an OP Stack consensus,
 sequencer, or protocol simulator. It does not infer canonicality, validity,
 safety, or finality from node agreement.
 
-### M10 — Predictive Outcome Intelligence (PLANNED)
+### M10 — Predictive Outcome Intelligence (IN_PROGRESS)
 
-Objective: develop broader evidence-bounded outcome intelligence on top of
-validated simulation and operational observations.
+Objective: derive evidence-bounded forecasts and trend intelligence from
+validated M9 simulation and timestamped operational observations.
+
+#### Delivered in this implementation
+- Convert M9 network simulation reports into timestamped outcome snapshots.
+- Build deterministic metric histories for dropped deliveries, offline nodes,
+  divergent/unconverged chains, and successful deliveries.
+- Generate one-horizon least-squares linear extrapolations for metric series.
+- Require at least three complete, uniquely timestamped observations.
+- Preserve incomplete/conflicting evidence as INDETERMINATE.
+- Declare metric direction explicitly (higher/lower/neutral); no automatic
+  semantic inference.
+- Report slope, forecast value/time, maximum in-sample residual, and empirical
+  residual envelope (not a statistical confidence interval).
+- Aggregate trend labels without numeric risk scores or event probabilities.
+- Add rolling-origin backtesting with MAE and maximum absolute error.
+- Add caller-defined forecast error acceptance bounds.
+- Add fixed-window mean-shift drift diagnostics with caller-defined threshold.
+
+#### Acceptance
+- [x] Forecasts can be built from timestamped M9 network simulation reports.
+- [x] Forecast horizon is explicit and deterministic.
+- [x] At least three observations are required.
+- [x] Incomplete/conflicting evidence cannot produce a definitive forecast.
+- [x] Trend interpretation follows an explicit metric direction.
+- [x] Empirical residual envelope and limitations are reported.
+- [x] Overall trend summary is descriptive and contains no probability/risk score.
+- [x] Tests cover improving, deteriorating, neutral, insufficient, conflicting,
+      duplicate-time, and multiple-trend scenarios.
+- [x] Rolling-origin backtest, error-bound evaluation, and drift diagnostics
+      are implemented and tested.
+- [x] Prediction methodology and limitations are documented.
+- [ ] Final CI and scope review before M10 can be VERIFIED.
+
+#### Scope
+M10 provides deterministic linear extrapolation, rolling-origin backtesting,
+and transparent drift diagnostics, not a causal or probabilistic model. It
+does not forecast canonical protocol outcomes or estimate the probability of
+reorganization, failure, validity, safety, or finality.
 
 ### M11 — Open Standard & External Integrations (PLANNED)
 
