@@ -53,6 +53,7 @@ describe("public observatory HTTP API", () => {
     const response = await fetch(`http://127.0.0.1:${address.port}/`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
+    expect(response.headers.get("content-security-policy")).toContain("object-src");
     expect(await response.text()).toContain("Superchain Interop Observatory");
   });
 
