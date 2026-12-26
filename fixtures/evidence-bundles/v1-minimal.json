@@ -1,0 +1,27 @@
+{
+  "bundleType": "SIO_EVIDENCE_BUNDLE",
+  "schemaVersion": "1.0.0",
+  "bundleId": "external-fixture-v1",
+  "createdAt": "2026-12-26T12:00:00.000Z",
+  "provenance": {
+    "adapterId": "external-fixture",
+    "adapterVersion": "1.0.0",
+    "collectedAt": "2026-12-26T11:59:00.000Z",
+    "sourceId": "compatibility-fixture"
+  },
+  "graph": {
+    "blocks": [
+      {
+        "chainId": "10",
+        "blockNumber": "100",
+        "blockHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "parentHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "timestamp": 1766750340
+      }
+    ],
+    "dependencies": []
+  },
+  "limitations": [
+    "External fixture demonstrates format compatibility only."
+  ]
+}
