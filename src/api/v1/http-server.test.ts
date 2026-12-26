@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import type { Server } from "node:http";
 
 import type { BlockNode } from "../../domain/types.js";
 import { DependencyGraph } from "../../graph/dependency-graph.js";
@@ -10,7 +11,7 @@ import {
 } from "./resilience-passport.js";
 import { listenPublicObservatory } from "./http-server.js";
 
-const servers: Array<{ close: () => void }> = [];
+const servers: Server[] = [];
 function hash(value: number): `0x${string}` {
   return `0x${value.toString(16).padStart(64, "0")}`;
 }
