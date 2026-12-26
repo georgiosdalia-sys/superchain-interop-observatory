@@ -176,3 +176,118 @@ describe("M4 safety analysis", () => {
   });
 
 });
+
+
+describe("M5 deterministic replay", () => {
+  it("produces byte-identical reports for identical evidence inserted in different orders", () => {
+    const a = block("10", 1n, 1);
+    const b = block("20", 2n, 2);
+    const c = block("30", 3n, 3);
+    const makeEdge = (source: BlockNode, dependent: BlockNode) => ({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"2".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY" as const,
+      evidenceStatus: "CONFIRMED" as const,
+    });
+    const first = new DependencyGraph();
+    [a, b, c].forEach(value => first.addBlock(value));
+    first.addDependency(makeEdge(a, b));
+    first.addDependency(makeEdge(b, c));
+
+    const second = new DependencyGraph();
+    [c, b, a].forEach(value => second.addBlock(value));
+    second.addDependency(makeEdge(b, c));
+    second.addDependency(makeEdge(a, b));
+
+    const evidence = [observation(a), observation(b), observation(c)];
+    const firstReport = analyzeSafety(first, evidence, "safe");
+    const replayReport = analyzeSafety(second, [...evidence].reverse(), "safe");
+
+    const serialize = (value: unknown) => JSON.stringify(value, (_key, item) =>
+      typeof item === "bigint" ? item.toString() : item,
+    );
+    expect(serialize(replayReport)).toBe(serialize(firstReport));
+  });
+});
+
+
+describe("M5 classification controls", () => {
+  it("preserves a fully evidenced safe dependency chain as supported", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 11);
+    const dependent = block("20", 2n, 12);
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+    graph.addDependency({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"3".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+
+    const report = analyzeSafety(
+      graph,
+      [observation(source), observation(dependent)],
+      "safe",
+    );
+
+    expect(report.state).toBe("SUPPORTED");
+    expect(report.blocks.map(item => item.state)).toEqual([
+      "SUPPORTED",
+      "SUPPORTED",
+    ]);
+    expect(report.incidents.filter(item => item.type === "DEPENDENCY_OUTSIDE_VIEW"))
+      .toEqual([]);
+  });
+
+  it("does not promote a conflicting source observation through a confirmed dependency", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 21);
+    const dependent = block("20", 2n, 22);
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+    graph.addDependency({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"4".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+
+    const report = analyzeSafety(
+      graph,
+      [
+        observation(source),
+        observation(source, { label: "unsafe", source: "second-provider" }),
+        observation(dependent),
+      ],
+      "safe",
+    );
+
+    expect(report.blocks.find(item => item.block.chainId === "10")?.state)
+      .toBe("INCONCLUSIVE");
+    expect(report.blocks.find(item => item.block.chainId === "20")?.state)
+      .toBe("UNKNOWN");
+    expect(report.state).toBe("INCONCLUSIVE");
+  });
+});

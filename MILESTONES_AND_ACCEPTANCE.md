@@ -415,3 +415,83 @@ independent protocol validity, data-availability verification, canonicality,
 or finality.
 
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
+
+
+## M5 — VERIFIED
+
+M4 has been merged into `main`. M5 validation and benchmarking now begins
+from the verified M4 baseline.
+
+Initial work sequence:
+1. Establish controlled, documented test fixtures and environment assumptions.
+2. Add deterministic replay checks for identical recorded graph and evidence
+   inputs, including stable report serialization.
+3. Add integration scenarios for endpoint disagreement, incomplete evidence,
+   and reorganization impact where the current architecture supports them.
+4. Build reproducible synthetic benchmark datasets for graph construction,
+   dependency traversal, and reorganization impact analysis.
+5. Measure runtime and memory under recorded Node.js and hardware conditions.
+6. Assess false-positive and false-negative behavior against explicit fixtures,
+   then document limitations and results.
+
+Verified implementation evidence (branch commit `ab6118f304de5487669820637a6f13ec116f491c`; GitHub Actions run `51951918248`, completed successfully):
+- Added deterministic replay coverage for reordered graph/evidence insertion;
+  the comparison uses BigInt-safe JSON serialization.
+- Added a mocked two-endpoint fixture that returns different hashes at the
+  same block height. The RPC client preserves both observations; this fixture
+  does not assert which endpoint is canonical.
+- Added a standalone synthetic graph benchmark for graph construction,
+  strongly connected components, and reorganization impact. It records
+  Node.js/platform metadata, elapsed time, heap deltas, and result counts.
+- Added benchmark usage/limitations documentation and a CI smoke run at
+  1,000, 5,000, and 10,000 blocks.
+
+False-positive / false-negative assessment boundary:
+- Added explicit M5 positive and conflict controls: a fully evidenced safe
+  dependency chain remains SUPPORTED; a conflicting source observation is
+  INCONCLUSIVE and its dependent is not promoted to SUPPORTED.
+- Existing fixtures exercise conservative rejection of missing observations,
+  conflicting provider labels, incomplete/unknown evidence, non-canonical
+  blocks, and unsupported dependency propagation.
+- These fixtures are useful false-positive controls: uncertainty is not
+  promoted to positive support, and a dependency cycle alone is not marked
+  unsafe.
+- A measured false-negative rate cannot be claimed from synthetic fixtures
+  alone. That requires an independently labelled ground-truth corpus with
+  representative protocol cases; this repository does not yet contain one.
+
+Recorded benchmark baseline (GitHub Actions, Node.js v20.20.2, Linux x64,
+2026-12-26 13:02:57 UTC; single pass):
+- 1,000 blocks / 999 dependencies: build 18.208 ms; SCC 7.300 ms;
+  reorg impact 13.754 ms.
+- 5,000 blocks / 4,999 dependencies: build 58.008 ms; SCC 24.070 ms;
+  reorg impact 51.513 ms.
+- 10,000 blocks / 9,999 dependencies: build 77.438 ms; SCC 42.152 ms;
+  reorg impact 118.485 ms.
+- Each fixture reported zero missing parent references, all generated blocks
+  impacted, and COMPLETE reorg analysis.
+- These are single-run shared-runner baselines, not performance guarantees.
+  Heap deltas are GC-sensitive; one negative delta was observed and is not
+  interpreted as negative allocation. Details are in benchmarks/README.md.
+
+Latest CI verification:
+- Install, typecheck, build, all 47 tests, and synthetic benchmark smoke runs
+  at 1,000, 5,000, and 10,000 blocks passed on the latest branch commit.
+
+Acceptance decision and explicit limits:
+- The agreed M5 fixture/replay/benchmark scope is implemented and passes CI.
+  Endpoint disagreement is validated with mocked RPC responses; reorg and
+  incomplete-evidence behavior is covered by deterministic graph fixtures.
+  These are controlled tests, not a live multi-node end-to-end protocol test.
+- False-positive controls are explicit. A numerical false-negative rate is
+  not measurable from this synthetic fixture set; an independently labelled
+  ground-truth corpus is future work and is not claimed by this milestone.
+- Benchmark values are single-pass shared-runner baselines, not production
+  performance guarantees. Heap deltas remain GC-sensitive.
+- No full OP Stack Supervisor/Verifier, canonicality, finality, or
+  data-availability verification is claimed.
+
+M5 acceptance criteria are VERIFIED at the documented scope and limitations.
+  Any broader protocol-level validation or independently measured error rates
+  require a separate future milestone. Synthetic benchmarks are not production
+  performance claims.

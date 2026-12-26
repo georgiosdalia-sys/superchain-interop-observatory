@@ -47,6 +47,31 @@ describe("ReadOnlyRpcClient", () => {
     expect(result.value).toEqual(block);
   });
 
+  it("preserves endpoint disagreement for the same block height", async () => {
+    const firstBlock = {
+      number: "0x10",
+      hash: `0x${"a".repeat(64)}`,
+      parentHash: `0x${"b".repeat(64)}`,
+      timestamp: "0x100",
+    };
+    const secondBlock = { ...firstBlock, hash: `0x${"c".repeat(64)}` };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        jsonrpc: "2.0", id: 1, result: firstBlock,
+      }), { status: 200, headers: { "content-type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        jsonrpc: "2.0", id: 1, result: secondBlock,
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = await new ReadOnlyRpcClient("https://rpc-a.example.com").getBlock(16);
+    const second = await new ReadOnlyRpcClient("https://rpc-b.example.com").getBlock(16);
+
+    expect(first.value?.number).toBe(second.value?.number);
+    expect(first.value?.hash).not.toBe(second.value?.hash);
+    expect(first.endpoint).not.toBe(second.endpoint);
+  });
+
   it("retrieves logs", async () => {
     const logs = [{
       address: "0x123",
