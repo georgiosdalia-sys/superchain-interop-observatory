@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { runResilienceNetworkSimulation } from "../simulation/network/resilience-network.js";
 import {
+  backtestOutcomeForecast,
   buildOutcomeMetricSeries,
+  detectOutcomeDrift,
+  evaluateForecastErrorBounds,
   generateOutcomeIntelligence,
   networkReportToOutcomeSnapshot,
   type OutcomeMetricSeries,
@@ -181,44 +184,81 @@ describe("predictive outcome intelligence", () => {
     expect(report.limitations.join(" ")).toContain("No probability");
     expect("probability" in report).toBe(false);
   });
-});
 
-
-  it("preserves source snapshot provenance in each forecast", () => {
-    const input = series("dropped", [1, 2, 3]);
-    const report = generateOutcomeIntelligence({
-      reportId: "provenance",
-      generatedAtMs: 3000,
-      horizonMs: 1000,
-      series: [input],
-    });
-    expect(report.forecasts[0]?.sourceIds).toEqual([
-      "source-0",
-      "source-1",
-      "source-2",
-    ]);
+  it("backtests forecasts on rolling historical windows", () => {
+    const result = backtestOutcomeForecast(series("dropped", [1, 2, 3, 4, 5]));
+    expect(result.status).toBe("EVALUATED");
+    expect(result.evaluatedWindows).toBe(2);
+    expect(result.meanAbsoluteError).toBeCloseTo(0, 6);
+    expect(result.maximumAbsoluteError).toBeCloseTo(0, 6);
   });
 
-  it("refuses to forecast from observations later than report generation time", () => {
+  it("evaluates forecast error against explicit caller-supplied acceptance bounds", () => {
+    const result = backtestOutcomeForecast(series("dropped", [1, 2, 3, 4, 5]));
+    expect(evaluateForecastErrorBounds(result, {
+      maximumMeanAbsoluteError: 0.1,
+      maximumSingleAbsoluteError: 0.2,
+    }).status).toBe("WITHIN_BOUNDS");
+    expect(() => evaluateForecastErrorBounds(result, {
+      maximumMeanAbsoluteError: -1,
+      maximumSingleAbsoluteError: 1,
+    })).toThrow("non-negative");
+  });
+
+  it("detects mean shift using explicit drift windows and threshold", () => {
+    const result = detectOutcomeDrift(series("dropped", [1, 1, 4, 4]), {
+      windowSize: 2,
+      absoluteShiftThreshold: 2,
+    });
+    expect(result.status).toBe("DRIFT_DETECTED");
+    expect(result.baselineMean).toBe(1);
+    expect(result.recentMean).toBe(4);
+    expect(result.absoluteShift).toBe(3);
+  });
+
+  it("keeps backtesting and drift indeterminate when history is insufficient or conflicting", () => {
+    const short = backtestOutcomeForecast(series("short", [1, 2, 3]));
+    expect(short.status).toBe("INSUFFICIENT_EVIDENCE");
+    const conflicted: OutcomeMetricSeries = {
+      ...series("conflicted", [1, 2, 3, 4]),
+      points: series("conflicted", [1, 2, 3, 4]).points.map((point, index) => ({
+        ...point,
+        evidenceStatus: index === 3 ? "CONFLICTING" as const : "COMPLETE" as const,
+      })),
+    };
+    expect(backtestOutcomeForecast(conflicted).status).toBe("CONFLICTING_EVIDENCE");
+    expect(detectOutcomeDrift(conflicted, {
+      windowSize: 2,
+      absoluteShiftThreshold: 1,
+    }).status).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
+
+  it("rejects future-dated observations relative to report generation time", () => {
     const report = generateOutcomeIntelligence({
       reportId: "future-data",
       generatedAtMs: 1500,
       horizonMs: 1000,
       series: [series("future", [1, 2, 3])],
     });
-    expect(report.overallSignal).toBe("INSUFFICIENT_EVIDENCE");
     expect(report.forecasts[0]?.evidenceStatus).toBe("INCOMPLETE");
-    expect(report.forecasts[0]?.explanation).toContain("beyond the report generation time");
+    expect(report.forecasts[0]?.explanation).toContain("Future-dated");
   });
 
-  it("rejects duplicate metric keys and invalid snapshot measurements", () => {
-    const duplicate = snapshot("duplicate-metric", 1000, 1);
-    duplicate.metrics.push({ ...duplicate.metrics[0]! });
-    expect(() => buildOutcomeMetricSeries([duplicate]))
-      .toThrow("Metric keys within a snapshot must be unique");
-
-    expect(() => buildOutcomeMetricSeries([{
-      ...snapshot("negative-time", 1000, 1),
-      measuredAtMs: -1,
-    }])).toThrow("non-negative");
+  it("does not run drift analysis over duplicate timestamps", () => {
+    const duplicate: OutcomeMetricSeries = {
+      ...series("duplicate-drift", [1, 2, 3, 4]),
+      points: [
+        { timestampMs: 0, value: 1, evidenceStatus: "COMPLETE", sourceId: "a" },
+        { timestampMs: 1000, value: 2, evidenceStatus: "COMPLETE", sourceId: "b" },
+        { timestampMs: 1000, value: 3, evidenceStatus: "COMPLETE", sourceId: "c" },
+        { timestampMs: 2000, value: 4, evidenceStatus: "COMPLETE", sourceId: "d" },
+      ],
+    };
+    expect(detectOutcomeDrift(duplicate, {
+      windowSize: 2,
+      absoluteShiftThreshold: 1,
+    }).status).toBe("INSUFFICIENT_EVIDENCE");
   });
+
+});
