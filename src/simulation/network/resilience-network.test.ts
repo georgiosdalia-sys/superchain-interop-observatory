@@ -110,3 +110,31 @@ describe("resilience network simulation", () => {
     expect(() => runResilienceNetworkSimulation(invalid)).toThrow("unknown link");
   });
 });
+
+
+  it("preserves conflicting hashes observed by the same node at the same height", () => {
+    const report = runResilienceNetworkSimulation({
+      id: "local-conflict",
+      description: "One observer reports two hashes at the same height",
+      nodes: [{ id: "observer", chainIds: ["10"] }],
+      links: [],
+      events: [
+        {
+          id: "hash-a",
+          atMs: 0,
+          type: "PUBLISH_OBSERVATION",
+          nodeId: "observer",
+          observation: { chainId: "10", blockNumber: 7n, blockHash: hashA },
+        },
+        {
+          id: "hash-b",
+          atMs: 1,
+          type: "PUBLISH_OBSERVATION",
+          nodeId: "observer",
+          observation: { chainId: "10", blockNumber: 7n, blockHash: hashB },
+        },
+      ],
+    });
+    expect(report.convergence[0]?.distinctHighestHashes).toEqual([hashA, hashB].sort());
+    expect(report.convergence[0]?.converged).toBe(false);
+  });
