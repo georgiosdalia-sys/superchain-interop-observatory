@@ -134,7 +134,7 @@ describe("M4 safety analysis", () => {
       .toContain("DEPENDENCY_NOT_SUPPORTED");
   });
 
-  it("reports a self-referential dependency as an unresolved cycle", () => {
+  it("keeps a fully supported self-referential dependency supported and reports the cycle", () => {
     const graph = new DependencyGraph();
     const a = block("10", 1n, 1);
     graph.addBlock(a);
@@ -148,8 +148,7 @@ describe("M4 safety analysis", () => {
       evidenceStatus: "CONFIRMED",
     });
     const report = analyzeSafety(graph, [observation(a)], "safe");
-    expect(report.blocks[0]?.state).toBe("UNKNOWN");
-    expect(report.blocks[0]?.reasons).toContain("CYCLE_REQUIRES_PROTOCOL_RESOLUTION");
+    expect(report.blocks[0]?.state).toBe("SUPPORTED");
     expect(report.incidents.some(x => x.type === "DEPENDENCY_CYCLE")).toBe(true);
   });
 
