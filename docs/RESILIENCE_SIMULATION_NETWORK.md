@@ -73,3 +73,12 @@ OP Stack consensus, sequencer, or protocol simulator. It uses fixed latency
 and does not model bandwidth, packet jitter, authentication, cryptographic
 proofs, or automatic replay after outages. Node agreement does not establish
 canonicality, validity, safety, or finality.
+
+## Benchmark
+
+Run `npm run benchmark:network` to build and measure deterministic linear
+observation networks at 100, 500, and 1,000 nodes. The benchmark reports
+elapsed wall-clock time, topology size, delivered-node count, scheduled and
+successful deliveries, drops, convergence, and Node/platform metadata.
+CI runs the same harness as a smoke test. These are synthetic single-run
+baselines on shared CI runners, not production capacity guarantees.
