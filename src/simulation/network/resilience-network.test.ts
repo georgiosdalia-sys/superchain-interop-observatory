@@ -206,3 +206,139 @@ describe("resilience network simulation", () => {
       }],
     }))).toThrow("Invalid observation fixture fields");
   });
+
+
+describe("resilience network replay and chain-specific convergence", () => {
+  it("counts only online nodes subscribed to the chain when assessing convergence", () => {
+    const report = runResilienceNetworkSimulation({
+      id: "chain-subscriptions",
+      description: "Different nodes subscribe to different chains",
+      nodes: [
+        { id: "alpha", chainIds: ["10"] },
+        { id: "beta", chainIds: ["10"] },
+        { id: "gamma", chainIds: ["20"] },
+      ],
+      links: [{ id: "alpha-beta", from: "alpha", to: "beta", latencyMs: 5 }],
+      events: [{
+        id: "publish-10",
+        atMs: 0,
+        type: "PUBLISH_OBSERVATION",
+        nodeId: "alpha",
+        observation: { chainId: "10", blockNumber: 1n, blockHash: hashA },
+      }],
+    });
+    const chain10 = report.convergence.find(item => item.chainId === "10");
+    const chain20 = report.convergence.find(item => item.chainId === "20");
+    expect(chain10?.onlineNodeCount).toBe(2);
+    expect(chain10?.converged).toBe(true);
+    expect(chain20?.onlineNodeCount).toBe(1);
+    expect(chain20?.converged).toBe(false);
+  });
+
+  it("models observation recovery after a network partition is restored", () => {
+    const report = runResilienceNetworkSimulation({
+      id: "partition-recovery",
+      description: "A later observation propagates after a link is restored",
+      nodes: [
+        { id: "alpha", chainIds: ["10"] },
+        { id: "beta", chainIds: ["10"] },
+        { id: "gamma", chainIds: ["10"] },
+      ],
+      links: [
+        { id: "alpha-beta", from: "alpha", to: "beta", latencyMs: 10 },
+        { id: "beta-gamma", from: "beta", to: "gamma", latencyMs: 20 },
+      ],
+      events: [
+        {
+          id: "publish-before-partition",
+          atMs: 0,
+          type: "PUBLISH_OBSERVATION",
+          nodeId: "alpha",
+          observation: { chainId: "10", blockNumber: 100n, blockHash: hashA },
+        },
+        {
+          id: "partition",
+          atMs: 5,
+          type: "SET_LINK_STATE",
+          linkId: "beta-gamma",
+          online: false,
+        },
+        {
+          id: "restore",
+          atMs: 30,
+          type: "SET_LINK_STATE",
+          linkId: "beta-gamma",
+          online: true,
+        },
+        {
+          id: "publish-after-recovery",
+          atMs: 31,
+          type: "PUBLISH_OBSERVATION",
+          nodeId: "alpha",
+          observation: { chainId: "10", blockNumber: 101n, blockHash: hashB },
+        },
+      ],
+    });
+    const gamma = report.nodeStates.find(node => node.nodeId === "gamma");
+    expect(gamma?.observations).toHaveLength(1);
+    expect(gamma?.observations[0]).toMatchObject({
+      blockNumber: "101",
+      blockHash: hashB,
+      receivedAtMs: 61,
+    });
+  });
+
+  it("exports and imports a stable versioned scenario archive", () => {
+    const scenario = baseScenario();
+    const exported = serializeResilienceNetworkScenario(scenario);
+    const restored = deserializeResilienceNetworkScenario(exported);
+    expect(restored.events[0]).toMatchObject({
+      type: "PUBLISH_OBSERVATION",
+      observation: { blockNumber: 100n },
+    });
+    expect(runResilienceNetworkSimulation(restored))
+      .toEqual(runResilienceNetworkSimulation(scenario));
+
+    const reordered: ResilienceNetworkScenario = {
+      ...scenario,
+      nodes: [...scenario.nodes].reverse(),
+      links: [...scenario.links].reverse(),
+      events: [...scenario.events].reverse(),
+    };
+    expect(serializeResilienceNetworkScenario(reordered)).toBe(exported);
+  });
+
+  it("rejects malformed or unsupported scenario archives", () => {
+    expect(() => deserializeResilienceNetworkScenario("not-json"))
+      .toThrow("valid JSON");
+    expect(() => deserializeResilienceNetworkScenario(JSON.stringify({
+      schemaVersion: "9.0.0",
+      scenario: {},
+    }))).toThrow("Unsupported");
+    const malformed = {
+      schemaVersion: "1.0.0",
+      scenario: {
+        ...baseScenario(),
+        events: [{
+          id: "bad-block",
+          atMs: 0,
+          type: "PUBLISH_OBSERVATION",
+          nodeId: "alpha",
+          observation: { chainId: "10", blockNumber: "-1", blockHash: hashA },
+        }],
+      },
+    };
+    expect(() => deserializeResilienceNetworkScenario(JSON.stringify(malformed)))
+      .toThrow("non-negative decimal");
+  });
+
+  it("rejects duplicate chain subscriptions on one node", () => {
+    expect(() => runResilienceNetworkSimulation({
+      id: "duplicate-chain",
+      description: "Invalid duplicate chain subscription",
+      nodes: [{ id: "alpha", chainIds: ["10", "10"] }],
+      links: [],
+      events: [],
+    })).toThrow("Chain IDs per node must be unique");
+  });
+});
