@@ -131,3 +131,34 @@ describe("public observatory HTTP API", () => {
     );
     expect(response.status).toBe(400);
   });
+
+
+  it("exposes health and readiness endpoints with hardened response headers", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const health = await fetch(base + "/healthz");
+    expect(health.status).toBe(200);
+    expect(health.headers.get("x-frame-options")).toBe("DENY");
+    expect(health.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(health.headers.get("permissions-policy")).toContain("camera=()");
+
+    const ready = await fetch(base + "/readyz");
+    expect(ready.status).toBe(200);
+    expect(await ready.json()).toMatchObject({
+      status: "ready",
+      apiVersion: "v1",
+    });
+  });
+
+  it("supports HEAD without returning a response body", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const response = await fetch(
+      `http://127.0.0.1:${address.port}/api/v1/resilience-passports`,
+      { method: "HEAD" },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+  });
