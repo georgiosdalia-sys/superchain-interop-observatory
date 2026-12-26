@@ -260,20 +260,24 @@ export function runResilienceNetworkSimulation(
 
   const convergence: ChainNetworkConvergence[] = chains.map(chainId => {
     const online = nodeStates.filter(node => node.online);
-    const latest = online.map(node => ({
-      nodeId: node.nodeId,
-      observations: node.observations.filter(item => item.chainId === chainId),
-    })).map(item => ({
-      nodeId: item.nodeId,
-      latest: item.observations.reduce<NodeObservationState["observations"][number] | null>(
-        (best, item) => !best || BigInt(item.blockNumber) > BigInt(best.blockNumber) ? item : best,
-        null,
-      ),
-    }));
+    const latest = online.map(node => {
+      const observations = node.observations.filter(item => item.chainId === chainId);
+      const maxForNode = observations.reduce<bigint>(
+        (best, item) => BigInt(item.blockNumber) > best ? BigInt(item.blockNumber) : best,
+        -1n,
+      );
+      return {
+        nodeId: node.nodeId,
+        latestBlockNumber: maxForNode,
+        latestHashes: [...new Set(observations
+          .filter(item => BigInt(item.blockNumber) === maxForNode)
+          .map(item => item.blockHash.toLowerCase()))].sort(),
+      };
+    });
     const max = latest.reduce<bigint>((best, item) =>
-      item.latest && BigInt(item.latest.blockNumber) > best ? BigInt(item.latest.blockNumber) : best, -1n);
-    const atMax = latest.filter(item => item.latest && BigInt(item.latest.blockNumber) === max);
-    const hashes = [...new Set(atMax.map(item => item.latest!.blockHash.toLowerCase()))].sort();
+      item.latestBlockNumber > best ? item.latestBlockNumber : best, -1n);
+    const atMax = latest.filter(item => item.latestBlockNumber === max);
+    const hashes = [...new Set(atMax.flatMap(item => item.latestHashes))].sort();
     const nodesWithHighestObservation = atMax.map(item => item.nodeId).sort();
     return {
       chainId,
