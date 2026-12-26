@@ -74,7 +74,7 @@ Development Roadmap
 - M2: Cross-chain evidence ingestion and validation.
 - M3: Deterministic replay and reorganization-impact analysis.
 - M4: Safety-state analysis and incident reporting.
-- M5: Reproducible benchmarks and controlled test-environment evaluation.
+- M5: Reproducible benchmarks and controlled test-environment evaluation (VERIFIED).\n- M6: Multi-chain resilience observation, endpoint identity, and disagreement reporting (VERIFIED).
 
 Performance and Correctness Goals
 
@@ -96,7 +96,7 @@ This repository is the clean starting point for the Superchain Interop Observato
 
 The initial development focus is specification alignment, architecture, and a testable dependency graph core.
 
-Features will be marked complete only after implementation and testing in this repository.
+M5 is VERIFIED. M6 is VERIFIED at the documented read-only observation scope. Continuous polling and live Superchain monitoring remain future work.\n\nFeatures will be marked complete only after implementation and testing in this repository.
 
 Contributing
 

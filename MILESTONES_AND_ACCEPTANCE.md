@@ -498,3 +498,75 @@ implementation claims are made.
 **M5 status: VERIFIED.** The defined M5 acceptance criteria have passed at
 the controlled scope above. Broader protocol-level validation and an
 independently labelled ground-truth corpus remain future work.
+
+## M6 — Multi-Chain Resilience Observation (VERIFIED)
+
+### Objective
+Establish a read-only observation coordinator for configured OP Stack chains
+that compares independently configured RPC endpoint observations while
+preserving endpoint provenance and uncertainty.
+
+### Implemented
+- Per-chain endpoint coordinator with explicit chain ID and configuration
+  version; endpoint IDs are unique and endpoint results are sorted.
+- Multi-chain coordinator observes configured chains independently and
+  returns stable chain ordering.
+- Only HTTP(S) endpoints are accepted; embedded URL credentials are rejected.
+- Chain identity is checked before block retrieval. Numeric requested block
+  heights are checked against the returned block number.
+- Endpoint observations preserve endpoint ID, endpoint host/path identity,
+  timestamp, returned block or explicit missing/error result.
+- Aggregate outcomes are AGREEMENT, DISAGREEMENT, PARTIAL, and UNAVAILABLE.
+  If partial availability and differing successful hashes coexist, status is
+  PARTIAL and `hashDisagreement` remains true; no majority or canonical
+  endpoint is selected.
+- Tests cover agreement, disagreement, partial transport failure, chain-ID
+  mismatch, missing blocks, total unavailability, invalid endpoint protocols,
+  embedded credentials, malformed/duplicate chain IDs, wrong block heights,
+  multi-chain ordering, and empty configuration.
+
+### Acceptance Criteria
+- [x] Chain ID and configuration version are explicit and validated.
+- [x] Endpoint IDs are unique within a chain configuration.
+- [x] Only HTTP(S) read-only RPC clients are used.
+- [x] Endpoint chain identity is checked before accepting block data.
+- [x] Observations retain endpoint ID, endpoint URL identity, timestamp,
+      requested block, and returned block reference.
+- [x] Endpoint failures and null block responses remain explicit; they are
+      never silently converted into successful observations.
+- [x] Aggregate outcomes distinguish AGREEMENT, DISAGREEMENT, PARTIAL, and
+      UNAVAILABLE without selecting a canonical endpoint or using majority vote.
+- [x] One endpoint failure does not erase successful observations from others.
+- [x] Identical recorded endpoint responses produce deterministic aggregate
+      classifications and stable ordering.
+- [x] Tests cover chain-ID mismatch, agreement, disagreement, partial failure,
+      missing blocks, and total unavailability.
+- [x] No private keys, signing, transaction submission, or write RPC methods
+      are introduced.
+- [x] Operational assumptions and limitations are documented.
+
+### Scope Boundary
+M6 observes and compares RPC responses. Agreement is not proof of provider
+independence, canonicality, validity, safety, or finality. This milestone does
+not implement continuous polling, persistent storage, live Superchain network
+monitoring, or the OP Stack Supervisor/Verifier.
+
+### Final CI verification
+- Final implementation commit: `3cbcacab95729d86fefbe4022f1f7220a766576b`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51953430508
+- Result: SUCCESS — install, typecheck, build, 64 tests across 7 files, and
+  benchmark smoke test all passed.
+- M6 tests cover independent multi-chain observation, endpoint disagreement,
+  partial availability, invalid identity/configuration, block-height mismatch,
+  and read-only URL boundaries.
+
+### Scope and limitations
+M6 performs on-demand read-only observations. It does not provide continuous
+polling, persistent storage, live Superchain monitoring, provider independence
+proof, canonicality, validity, safety, finality, or a full OP Stack
+Supervisor/Verifier. RPC responses remain observations, not protocol truth.
+
+**M6 status: VERIFIED.** All defined M6 acceptance criteria passed at the
+controlled scope above. Continuous operational monitoring and broader live
+network validation remain future work.
+
