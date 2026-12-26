@@ -417,7 +417,7 @@ or finality.
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
 
 
-## M5 — IN_PROGRESS
+## M5 — VERIFIED
 
 M4 has been merged into `main`. M5 validation and benchmarking now begins
 from the verified M4 baseline.
@@ -434,7 +434,7 @@ Initial work sequence:
 6. Assess false-positive and false-negative behavior against explicit fixtures,
    then document limitations and results.
 
-Current implementation evidence (latest branch commit `d29b0ac9a04c95d8469296d8768cf9abe4ba0369`; GitHub Actions run `51951800310`, completed successfully):
+Verified implementation evidence (branch commit `ab6118f304de5487669820637a6f13ec116f491c`; GitHub Actions run `51951918248`, completed successfully):
 - Added deterministic replay coverage for reordered graph/evidence insertion;
   the comparison uses BigInt-safe JSON serialization.
 - Added a mocked two-endpoint fixture that returns different hashes at the
@@ -478,12 +478,20 @@ Latest CI verification:
 - Install, typecheck, build, all 47 tests, and synthetic benchmark smoke runs
   at 1,000, 5,000, and 10,000 blocks passed on the latest branch commit.
 
-Still outstanding before M5 can be VERIFIED:
-- Complete the final acceptance review of integration coverage and evidence
-  boundaries; distinguish existing unit/fixture coverage from end-to-end
-  integration coverage.
-- A measured false-negative rate remains out of scope without an independently
-  labelled ground-truth corpus; do not imply one has been measured.
+Acceptance decision and explicit limits:
+- The agreed M5 fixture/replay/benchmark scope is implemented and passes CI.
+  Endpoint disagreement is validated with mocked RPC responses; reorg and
+  incomplete-evidence behavior is covered by deterministic graph fixtures.
+  These are controlled tests, not a live multi-node end-to-end protocol test.
+- False-positive controls are explicit. A numerical false-negative rate is
+  not measurable from this synthetic fixture set; an independently labelled
+  ground-truth corpus is future work and is not claimed by this milestone.
+- Benchmark values are single-pass shared-runner baselines, not production
+  performance guarantees. Heap deltas remain GC-sensitive.
+- No full OP Stack Supervisor/Verifier, canonicality, finality, or
+  data-availability verification is claimed.
 
-M5 remains IN_PROGRESS: latest CI is green, but the final acceptance review
-and evidence-boundary sign-off are not yet complete. Synthetic benchmarks are not production performance claims.
+M5 acceptance criteria are VERIFIED at the documented scope and limitations.
+  Any broader protocol-level validation or independently measured error rates
+  require a separate future milestone. Synthetic benchmarks are not production
+  performance claims.
