@@ -32,7 +32,8 @@ function baseScenario() {
 describe("resilience network simulation", () => {
   it("propagates observations with deterministic link latency", () => {
     const report = runResilienceNetworkSimulation(baseScenario());
-    expect(report.deliveryMetrics.successfulDeliveries).toBe(3);
+    expect(report.deliveryMetrics.successfulDeliveries).toBe(2);
+    expect(report.deliveryMetrics.duplicateDeliveriesPrevented).toBe(1);
     expect(report.convergence[0]?.converged).toBe(true);
     expect(report.nodeStates.find(node => node.nodeId === "gamma")
       ?.observations[0]?.receivedAtMs).toBe(30);
@@ -48,7 +49,7 @@ describe("resilience network simulation", () => {
       online: false,
     });
     const report = runResilienceNetworkSimulation(scenario);
-    expect(report.deliveryMetrics.droppedDeliveries).toBe(1);
+    expect(report.deliveryMetrics.droppedDeliveries).toBe(0);
     expect(report.nodeStates.find(node => node.nodeId === "gamma")
       ?.observations[0]?.receivedAtMs).toBe(50);
     expect(report.convergence[0]?.converged).toBe(true);
