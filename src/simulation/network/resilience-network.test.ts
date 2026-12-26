@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { runResilienceNetworkSimulation } from "./resilience-network.js";
+import { runResilienceNetworkSimulation, type ResilienceNetworkScenario } from "./resilience-network.js";
 
 const hashA = "0x" + "1".repeat(64) as `0x${string}`;
 const hashB = "0x" + "2".repeat(64) as `0x${string}`;
 
-function baseScenario() {
+function baseScenario(): ResilienceNetworkScenario {
   return {
     id: "network-basic",
     description: "Three nodes with a directed observation network",
