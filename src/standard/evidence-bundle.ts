@@ -88,8 +88,7 @@ function serializeBlock(block: {
   };
 }
 
-function sanitizeSourceEndpoint(endpoint: string | undefined): string | undefined {
-  if (endpoint === undefined) return undefined;
+function sanitizeSourceEndpoint(endpoint: string): string {
   let parsed: URL;
   try {
     parsed = new URL(endpoint);
