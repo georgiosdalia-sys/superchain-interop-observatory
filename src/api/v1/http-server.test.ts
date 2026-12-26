@@ -54,7 +54,9 @@ describe("public observatory HTTP API", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     expect(response.headers.get("content-security-policy")).toContain("object-src");
-    expect(await response.text()).toContain("Superchain Interop Observatory");
+    const html = await response.text();
+    expect(html).toContain("Superchain Interop Observatory");
+    expect(html).toContain("Outcome Intelligence");
   });
 
   it("serves health, passport list, filtered list, and passport detail", async () => {
@@ -116,7 +118,9 @@ describe("public observatory HTTP API", () => {
     const script = await fetch(base + "/app.js");
     expect(script.status).toBe(200);
     expect(script.headers.get("content-type")).toContain("javascript");
-    expect(await script.text()).toContain("textContent");
+    const scriptText = await script.text();
+    expect(scriptText).toContain("textContent");
+    expect(scriptText).toContain("/api/v1/outcome-reports");
 
     const styles = await fetch(base + "/styles.css");
     expect(styles.status).toBe(200);
@@ -149,6 +153,7 @@ describe("public observatory HTTP API", () => {
     expect(await ready.json()).toMatchObject({
       status: "ready",
       apiVersion: "v1",
+      outcomeReportCount: 0,
     });
   });
 

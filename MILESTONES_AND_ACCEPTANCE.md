@@ -942,7 +942,9 @@ public outcome-assurance service.
 - Non-root multi-stage Node.js production Docker image.
 - Hardened Compose deployment with read-only filesystem, dropped Linux
   capabilities, no-new-privileges, bounded resources, and loopback ingress.
-- Health and readiness endpoints, including loaded passport count.
+- Health and readiness endpoints, including loaded passport and outcome-report counts.
+- Versioned public Outcome Report v1.0.0 schema, runtime validation, and read-only list/detail API.
+- Browser Observatory displays configured Outcome Reports with evidence status, assumptions, and limitations.
 - Consistent response security headers and correct HEAD semantics.
 - Container smoke workflow builds and runs the image, then verifies health,
   readiness, and the public API.
@@ -955,7 +957,10 @@ public outcome-assurance service.
 
 #### Acceptance
 - [x] Public Observatory and Developer API have a deployable server package.
-- [x] Resilience Passport and Evidence Bundle schemas are versioned.
+- [x] Resilience Passport, Evidence Bundle, and public Outcome Report schemas are versioned.
+- [x] Outcome Report list/detail API, pagination, metric filtering, and validation are tested.
+- [x] Browser Observatory renders Outcome Reports using text-only DOM insertion.
+- [x] OpenAPI contract describes the public Outcome Report resources.
 - [x] Production image runs as non-root and includes a health check.
 - [x] Compose deployment uses read-only filesystem and least-privilege
       container settings.

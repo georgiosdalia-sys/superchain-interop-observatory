@@ -10,6 +10,7 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV SIO_PASSPORTS_FILE=/app/public/passports.json
+ENV SIO_OUTCOME_REPORTS_FILE=/app/public/outcome-reports.json
 WORKDIR /app
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/public ./public

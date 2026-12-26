@@ -12,6 +12,63 @@ servers:
       host:
         default: api.example.invalid
 paths:
+  /api/v1/outcome-reports:
+    get:
+      operationId: listPublicOutcomeReports
+      summary: List public outcome intelligence reports
+      parameters:
+        - name: metricKey
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Deterministically ordered public outcome reports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutcomeReportList"
+        "400":
+          description: Invalid pagination or filter
+        "503":
+          description: Outcome report dataset is not configured
+  /api/v1/outcome-reports/{reportId}:
+    get:
+      operationId: getPublicOutcomeReport
+      summary: Retrieve one public outcome report
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Versioned public outcome report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicOutcomeReport"
+        "404":
+          description: Outcome report not found
+        "503":
+          description: Outcome report dataset is not configured
   /api/v1/resilience-passports:
     get:
       operationId: listResiliencePassports
@@ -67,6 +124,102 @@ paths:
           description: Passport not found
 components:
   schemas:
+    OutcomeReportList:
+      type: object
+      required: [apiVersion, schemaVersion, total, limit, offset, items]
+      properties:
+        apiVersion:
+          const: v1
+        schemaVersion:
+          const: 1.0.0
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        offset:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicOutcomeReport"
+    PublicOutcomeReport:
+      type: object
+      additionalProperties: false
+      required: [reportType, schemaVersion, report]
+      properties:
+        reportType:
+          const: SIO_OUTCOME_REPORT
+        schemaVersion:
+          const: 1.0.0
+        report:
+          type: object
+          required: [reportId, generatedAtMs, horizonMs, overallSignal, forecasts, assumptions, limitations]
+          properties:
+            reportId:
+              type: string
+              minLength: 1
+            generatedAtMs:
+              type: number
+              minimum: 0
+            horizonMs:
+              type: number
+              exclusiveMinimum: 0
+            overallSignal:
+              enum: [SINGLE_DETERIORATING_TREND, MULTIPLE_DETERIORATING_TRENDS, NO_DETERIORATING_TREND, INSUFFICIENT_EVIDENCE]
+            forecasts:
+              type: array
+              items:
+                type: object
+                required: [metricKey, unit, direction, trend, observedPointCount, evidenceStatus, explanation, limitations]
+                properties:
+                  metricKey:
+                    type: string
+                    minLength: 1
+                  unit:
+                    type: string
+                  direction:
+                    enum: [HIGHER_IS_WORSE, LOWER_IS_WORSE, NEUTRAL]
+                  trend:
+                    enum: [DETERIORATING, IMPROVING, STABLE, TREND_UPWARD, TREND_DOWNWARD, INDETERMINATE]
+                  observedPointCount:
+                    type: integer
+                    minimum: 0
+                  evidenceStatus:
+                    enum: [COMPLETE, INCOMPLETE, CONFLICTING]
+                  explanation:
+                    type: string
+                  limitations:
+                    type: array
+                    items:
+                      type: string
+                  historyStartMs:
+                    type: [number, "null"]
+                  historyEndMs:
+                    type: [number, "null"]
+                  forecastAtMs:
+                    type: [number, "null"]
+                  forecastValue:
+                    type: [number, "null"]
+                  empiricalResidualLower:
+                    type: [number, "null"]
+                  empiricalResidualUpper:
+                    type: [number, "null"]
+                  slopePerHorizon:
+                    type: [number, "null"]
+                  maximumAbsoluteResidual:
+                    type: [number, "null"]
+            assumptions:
+              type: array
+              items:
+                type: string
+            limitations:
+              type: array
+              items:
+                type: string
     PassportList:
       type: object
       required: [apiVersion, schemaVersion, total, limit, offset, items]

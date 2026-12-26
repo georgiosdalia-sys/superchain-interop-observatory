@@ -8,11 +8,13 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3000
-      SIO_PASSPORTS_FILE: /app/public/passports.json
+      SIO_PASSPORTS_FILE: /app/data/passports.json
+      SIO_OUTCOME_REPORTS_FILE: /app/data/outcome-reports.json
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
       - ./public/passports.json:/app/data/passports.json:ro
+      - ./public/outcome-reports.json:/app/data/outcome-reports.json:ro
     read_only: true
     tmpfs:
       - /tmp:size=16m,noexec,nosuid
