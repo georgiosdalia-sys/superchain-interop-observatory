@@ -12,8 +12,9 @@ block and cross-chain dependency evidence.
   non-negative decimal strings.
 - Every bundle identifies its adapter, adapter version, source, collection
   time, and creation time.
-- Blocks and dependency edges are deterministically ordered by chain/block
-  identity and message log index.
+- Blocks, dependency edges, and endpoint observations are deterministically
+  ordered by chain/block identity, message log index, requested block, and
+  endpoint ID.
 - Evidence status is preserved as CONFIRMED, INCOMPLETE, CONFLICTING, or
   UNKNOWN. Unknown evidence is never upgraded during import.
 
@@ -37,3 +38,15 @@ Source endpoint identifiers may be included when appropriate, but credentials,
 API keys, private keys, signed transactions, and secrets must never be placed
 in a bundle. Consumers remain responsible for their own retention and privacy
 policies.
+
+
+## Endpoint observations
+
+Each requested block observation is preserved independently per endpoint:
+`OBSERVED`, `MISSING_BLOCK`, or `ERROR`. Errors retain a stable error code
+without copying arbitrary provider error text. Observed block numbers and
+message block numbers remain decimal strings in the interchange format.
+
+The read-only `RpcObservationEvidenceAdapter` provides a reference integration
+for HTTP(S) JSON-RPC endpoints and collects bounded block ranges. It retains
+endpoint disagreement rather than selecting a majority or canonical endpoint.
