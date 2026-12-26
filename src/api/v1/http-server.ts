@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { collectRpcNetworkStatus } from "./rpc-network-observer.js";
+import { observeConfiguredBlock } from "./block-observation.js";
 
 import { PublicOutcomeReadModel, type OutcomeReportListQuery } from "./outcome-report.js";
 
@@ -137,6 +138,45 @@ async function handleRequest(
   }
 
   const collectionPath = "/api/v1/resilience-passports";
+  if (url.pathname === "/api/v1/block-observations") {
+    const chainId = url.searchParams.get("chainId");
+    const block = url.searchParams.get("block") ?? "latest";
+    if (!chainId || !/^(0x[0-9a-f]+|[0-9]+)$/i.test(chainId)) {
+      sendJson(response, 400, {
+        error: "INVALID_QUERY",
+        message: "chainId must be a decimal or hexadecimal chain identifier.",
+      });
+      return;
+    }
+    try {
+      const result = await observeConfiguredBlock(chainId, block);
+      if (result.status === "NOT_CONFIGURED") {
+        sendJson(response, 503, {
+          error: "BLOCK_OBSERVATION_NOT_CONFIGURED",
+          message: "Configure SIO_OBSERVATION_CHAINS_JSON with trusted read-only RPC endpoints.",
+        });
+        return;
+      }
+      if (result.status === "CHAIN_NOT_CONFIGURED") {
+        sendJson(response, 404, {
+          error: "CHAIN_NOT_CONFIGURED",
+          configuredChainIds: result.configuredChainIds,
+        });
+        return;
+      }
+      sendJson(response, 200, {
+        apiVersion: "v1",
+        interpretation: "Independent RPC endpoint observations for the requested block; agreement does not prove canonicality, validity, safety, or finality.",
+        ...result.observation,
+      });
+    } catch (error) {
+      sendJson(response, 400, {
+        error: "INVALID_OBSERVATION_REQUEST",
+        message: error instanceof Error ? error.message : "Invalid block observation request",
+      });
+    }
+    return;
+  }
   if (url.pathname === "/api/v1/network-status") {
     const networks = await collectRpcNetworkStatus();
     sendJson(response, 200, {
