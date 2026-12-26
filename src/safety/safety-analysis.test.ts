@@ -176,3 +176,40 @@ describe("M4 safety analysis", () => {
   });
 
 });
+
+
+describe("M5 deterministic replay", () => {
+  it("produces byte-identical reports for identical evidence inserted in different orders", () => {
+    const a = block("10", 1n, 1);
+    const b = block("20", 2n, 2);
+    const c = block("30", 3n, 3);
+    const makeEdge = (source: BlockNode, dependent: BlockNode) => ({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"2".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY" as const,
+      evidenceStatus: "CONFIRMED" as const,
+    });
+    const first = new DependencyGraph();
+    [a, b, c].forEach(value => first.addBlock(value));
+    first.addDependency(makeEdge(a, b));
+    first.addDependency(makeEdge(b, c));
+
+    const second = new DependencyGraph();
+    [c, b, a].forEach(value => second.addBlock(value));
+    second.addDependency(makeEdge(b, c));
+    second.addDependency(makeEdge(a, b));
+
+    const evidence = [observation(a), observation(b), observation(c)];
+    const firstReport = analyzeSafety(first, evidence, "safe");
+    const replayReport = analyzeSafety(second, [...evidence].reverse(), "safe");
+
+    expect(JSON.stringify(replayReport)).toBe(JSON.stringify(firstReport));
+  });
+});
