@@ -169,8 +169,10 @@ export function analyzeSafety(
     }
   }
 
-  // A multi-node SCC or explicit self-loop is reported as unresolved. A cycle is
-  // not independently classified as protocol-invalid or protocol-unsafe.
+  // Strongly connected components are evaluated through their dependency edges.
+  // A cycle alone is not unsafe: it may be supported when every member and every
+  // external dependency is supported in the selected safety view. Unsupported
+  // members already propagate through the fixed-point pass above.
   const selfLoops = new Set(
     dependencies
       .filter(edge => getBlockKey(edge.source) === getBlockKey(edge.dependent))
@@ -184,23 +186,6 @@ export function analyzeSafety(
       block: component[0]!,
       evidence: component.map(getBlockKey).sort(),
     });
-    for (const ref of component) {
-      const result = resultMap.get(getBlockKey(ref));
-      if (result) setDerivedState(result, "UNKNOWN", "CYCLE_REQUIRES_PROTOCOL_RESOLUTION");
-    }
-  }
-
-  // Cycle uncertainty can affect downstream dependents too.
-  changed = true;
-  while (changed) {
-    changed = false;
-    for (const edge of dependencies) {
-      const source = resultMap.get(getBlockKey(edge.source));
-      const target = resultMap.get(getBlockKey(edge.dependent));
-      if (!source || !target || source.state === "SUPPORTED") continue;
-      if (setDerivedState(target, source.state === "INVALID" ? "INVALID" : "UNKNOWN",
-        "DEPENDENCY_NOT_SUPPORTED")) changed = true;
-    }
   }
 
   for (const result of results) {
@@ -232,7 +217,7 @@ export function analyzeSafety(
       "This is not an OP Stack Supervisor or Verifier implementation.",
       "RPC agreement does not prove canonicality or finality.",
       "Message payload matching, dependency-set rules, expiry and data availability are not independently validated.",
-      "Cycles are surfaced as uncertainty, not independently resolved.",
+      "Strongly connected components are handled conservatively through observed dependency states; this is not a full OP Stack Verifier implementation.",
     ],
   };
 }
