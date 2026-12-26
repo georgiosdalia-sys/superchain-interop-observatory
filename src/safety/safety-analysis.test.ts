@@ -153,4 +153,26 @@ describe("M4 safety analysis", () => {
     expect(report.incidents.some(x => x.type === "DEPENDENCY_CYCLE")).toBe(true);
   });
 
+  it("escalates an already unknown dependent when a later dependency is proven invalid", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 1), dependent = block("20", 2n, 2);
+    graph.addBlock(source); graph.addBlock(dependent);
+    graph.addDependency({
+      source, dependent,
+      messageIdentifier: {
+        origin: `0x${"1".repeat(40)}` as `0x${string}`,
+        blockNumber: 1n, logIndex: 0, timestamp: 1, chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+    const report = analyzeSafety(graph, [
+      observation(source, { canonicality: "NON_CANONICAL" }),
+      observation(dependent, { evidenceStatus: "INCOMPLETE" }),
+    ], "safe");
+    expect(report.blocks.find(x => x.block.chainId === "20")?.state).toBe("INVALID");
+    expect(report.blocks.find(x => x.block.chainId === "20")?.reasons)
+      .toContain("DEPENDENCY_NOT_SUPPORTED");
+  });
+
 });
