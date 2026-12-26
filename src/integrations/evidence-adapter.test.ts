@@ -80,7 +80,7 @@ describe("read-only evidence adapter registry", () => {
     })).rejects.toThrow("must not exceed");
     await expect(registry.collect("source-a", {
       requestId: "request",
-      chainIds: ["10"],
+      chainIds: ["20", "10"],
     })).rejects.toThrow("provenance");
   });
 
