@@ -72,6 +72,9 @@ export class RpcObservationEvidenceAdapter implements EvidenceSourceAdapter {
     }
     const from = BigInt(request.fromBlock);
     const to = BigInt(request.toBlock);
+    if (from > to) {
+      throw new Error("fromBlock must not exceed toBlock");
+    }
     if (to - from > 99n) {
       throw new Error("RPC adapter block range is limited to 100 blocks");
     }
