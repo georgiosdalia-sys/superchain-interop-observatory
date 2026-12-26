@@ -233,4 +233,32 @@ describe("predictive outcome intelligence", () => {
     }).status).toBe("INSUFFICIENT_EVIDENCE");
   });
 
+
+  it("rejects future-dated observations relative to report generation time", () => {
+    const report = generateOutcomeIntelligence({
+      reportId: "future-data",
+      generatedAtMs: 1500,
+      horizonMs: 1000,
+      series: [series("future", [1, 2, 3])],
+    });
+    expect(report.forecasts[0]?.evidenceStatus).toBe("INCOMPLETE");
+    expect(report.forecasts[0]?.explanation).toContain("Future-dated");
+  });
+
+  it("does not run drift analysis over duplicate timestamps", () => {
+    const duplicate: OutcomeMetricSeries = {
+      ...series("duplicate-drift", [1, 2, 3, 4]),
+      points: [
+        { timestampMs: 0, value: 1, evidenceStatus: "COMPLETE", sourceId: "a" },
+        { timestampMs: 1000, value: 2, evidenceStatus: "COMPLETE", sourceId: "b" },
+        { timestampMs: 1000, value: 3, evidenceStatus: "COMPLETE", sourceId: "c" },
+        { timestampMs: 2000, value: 4, evidenceStatus: "COMPLETE", sourceId: "d" },
+      ],
+    };
+    expect(detectOutcomeDrift(duplicate, {
+      windowSize: 2,
+      absoluteShiftThreshold: 1,
+    }).status).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
 });
