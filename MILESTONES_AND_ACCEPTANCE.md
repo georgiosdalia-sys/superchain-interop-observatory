@@ -457,6 +457,20 @@ False-positive / false-negative assessment boundary:
   alone. That requires an independently labelled ground-truth corpus with
   representative protocol cases; this repository does not yet contain one.
 
+Recorded benchmark baseline (GitHub Actions, Node.js v20.20.2, Linux x64,
+2026-12-26 13:02:57 UTC; single pass):
+- 1,000 blocks / 999 dependencies: build 18.208 ms; SCC 7.300 ms;
+  reorg impact 13.754 ms.
+- 5,000 blocks / 4,999 dependencies: build 58.008 ms; SCC 24.070 ms;
+  reorg impact 51.513 ms.
+- 10,000 blocks / 9,999 dependencies: build 77.438 ms; SCC 42.152 ms;
+  reorg impact 118.485 ms.
+- Each fixture reported zero missing parent references, all generated blocks
+  impacted, and COMPLETE reorg analysis.
+- These are single-run shared-runner baselines, not performance guarantees.
+  Heap deltas are GC-sensitive; one negative delta was observed and is not
+  interpreted as negative allocation. Details are in benchmarks/README.md.
+
 Still outstanding before M5 can be VERIFIED:
 - Confirm the new CI run passes, including benchmark execution.
 - Record actual benchmark output and the exact runner environment.
