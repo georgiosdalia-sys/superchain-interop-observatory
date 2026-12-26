@@ -238,7 +238,7 @@ Evaluate observable dependency relationships against explicitly defined safety v
 
 Safety analysis produces explainable, evidence-backed results without exceeding the system's defined protocol boundaries.
 
-## 8. M5: Validation and Benchmarking
+## 8. Cross-Cutting Validation and Benchmarking Foundation — VERIFIED
 
 ### Objective
 
@@ -417,10 +417,9 @@ or finality.
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
 
 
-## M5 — VERIFIED
+## Engineering Validation Foundation — VERIFIED
 
-M5 validation and benchmarking is complete at the explicitly documented
-controlled-test scope.
+The controlled validation and benchmarking foundation is complete at the explicitly documented scope. This is a cross-cutting quality gate, not the strategic M5 product milestone.
 
 ### Verified implementation
 - Deterministic replay compares BigInt-safe serialized reports for reordered
@@ -499,7 +498,7 @@ implementation claims are made.
 the controlled scope above. Broader protocol-level validation and an
 independently labelled ground-truth corpus remain future work.
 
-## M6 — Multi-Chain Resilience Observation (VERIFIED)
+## Multi-Chain Observation Foundation — VERIFIED (supports M2/M6)
 
 ### Objective
 Establish a read-only observation coordinator for configured OP Stack chains
@@ -566,7 +565,95 @@ polling, persistent storage, live Superchain monitoring, provider independence
 proof, canonicality, validity, safety, finality, or a full OP Stack
 Supervisor/Verifier. RPC responses remain observations, not protocol truth.
 
-**M6 status: VERIFIED.** All defined M6 acceptance criteria passed at the
-controlled scope above. Continuous operational monitoring and broader live
-network validation remain future work.
+**Observation foundation status: VERIFIED.** The defined endpoint-observation
+criteria passed at the controlled scope above. This component supports evidence
+ingestion and later prediction/recovery work; it does not complete strategic M6.
 
+
+
+## Strategic Product Roadmap — aligned to the agreed direction
+
+The product direction is **Superchain Resilience Infrastructure**, using
+**Independent Superchain Assurance** as its evidence and trust foundation.
+The validation/benchmarking and multi-chain observation work above are
+cross-cutting engineering foundations and do not replace the product milestones.
+
+### M5 — Dependency Risk Intelligence & Preflight (IN_PROGRESS)
+
+Objective: turn the verified dependency graph, evidence, and safety analysis
+into an explainable preflight assessment of dependency exposure before a
+specified block/reorganization scenario is evaluated.
+
+Planned capabilities:
+- Dependency exposure summaries with traceable source/dependent block refs.
+- Confirmed versus uncertain dependency paths, missing evidence, and graph
+  completeness surfaced separately.
+- Preflight analysis for a proposed source-block reorganization using the
+  existing reorg-impact engine.
+- Evidence-backed risk categories and explicit UNKNOWN/INCOMPLETE outcomes;
+  no arbitrary numeric safety score or unsupported SAFE label.
+- Deterministic reports and fixture-based false-positive controls.
+
+Acceptance:
+- [ ] Every reported exposure links to the graph edge and its evidence status.
+- [ ] Confirmed and uncertain dependency paths are never conflated.
+- [ ] Missing graph/evidence inputs produce explicit incomplete results.
+- [ ] Preflight results identify impacted blocks and dependencies using the
+      existing reorganization analysis.
+- [ ] No arbitrary scalar risk score or protocol-safety guarantee is emitted.
+- [ ] Identical recorded inputs produce deterministic reports.
+- [ ] Tests cover empty, direct, multi-hop, cross-chain, uncertain, missing,
+      cyclic, and conflicting evidence scenarios.
+- [ ] CI, documentation, and scope limitations pass review.
+
+### M6 — Prediction & Recovery Intelligence (PLANNED)
+
+Objective: derive evidence-bounded forecasts and recovery guidance from
+verified dependency-risk and preflight outputs.
+
+Planned capabilities:
+- Explicitly conditional scenario projections, not claims about future chain
+  state or protocol consensus.
+- Recovery impact timelines and affected dependency sets.
+- Confidence/uncertainty represented through evidence completeness and
+  scenario assumptions, not an arbitrary score.
+- Alternative recovery scenarios with deterministic comparison.
+- Clear separation between observed facts, scenario assumptions, and derived
+  projections.
+
+Acceptance:
+- [ ] Every projection identifies its assumptions and evidence inputs.
+- [ ] Unknown or incomplete evidence cannot produce a definitive prediction.
+- [ ] Recovery scenarios are deterministic and reproducible.
+- [ ] No transaction, protocol, or sequencer intervention is performed.
+- [ ] Tests cover incomplete evidence, competing scenarios, and reorg cases.
+
+### M7 — Simulation & Resilience Testing (PLANNED)
+
+Objective: validate M5/M6 risk and recovery behavior against controlled,
+repeatable multi-chain fault and reorganization scenarios.
+
+### M8 — Public Observatory, Resilience Passport & Developer API (PLANNED)
+
+Objective: publish an evidence-backed public Observatory, Reliability/
+Resilience Passports, and a documented Developer API.
+
+### M9 — Resilience Simulation Network (PLANNED)
+
+Objective: expand controlled scenario testing into a repeatable resilience
+simulation network.
+
+### M10 — Predictive Outcome Intelligence (PLANNED)
+
+Objective: develop broader evidence-bounded outcome intelligence on top of
+validated simulation and operational observations.
+
+### M11 — Open Standard & External Integrations (PLANNED)
+
+Objective: define an open evidence/reporting standard and support external
+ecosystem integrations.
+
+### M12 — Full Public Infrastructure (PLANNED)
+
+Objective: deliver the public Outcome Assurance infrastructure, public
+Reliability Passports, Developer API, and an ecosystem-adoption proposal.
