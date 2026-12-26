@@ -655,7 +655,13 @@ recovery guidance from verified M5 dependency-risk and preflight outputs.
 - [x] Tests cover confirmed exposure, incomplete evidence, no observed
       exposure, alternative scenarios, and duplicate IDs.
 - [x] Operator guidance and prediction boundaries are documented.
-- [ ] Final CI and scope review before M6 can be VERIFIED.
+- [x] Final CI and scope review passed for the implementation commit.
+
+#### Final CI verification
+- Implementation commit: `bdb8a7237abea1e20560e97e1a0e8ffa093aefb8`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51954323563
+- Result: SUCCESS — install, typecheck, build, 77 tests across 9 files, and
+  benchmark smoke tests all passed.
 
 #### Scope
 M6 does not estimate probability or timing of reorganization, forecast
