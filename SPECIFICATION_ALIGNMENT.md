@@ -379,7 +379,7 @@ and keeps derived analytical conclusions separate from those observations.
 - Non-canonical blocks produce INVALID.
 - Incomplete or unconfirmed evidence cannot support a safety view.
 - Dependency uncertainty propagates conservatively.
-- Dependency cycles are reported as unresolved uncertainty.
+- Dependency cycles are reported as graph incidents; a cycle alone does not make otherwise supported members unsafe or unknown.
 - RPC-provider agreement is not proof of canonicality or finality.
 
 This module is an independent analytical component, not an implementation
