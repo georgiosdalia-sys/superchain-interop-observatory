@@ -434,7 +434,7 @@ Initial work sequence:
 6. Assess false-positive and false-negative behavior against explicit fixtures,
    then document limitations and results.
 
-Current implementation evidence (CI-verified on the latest completed run before the newest classification-control tests):
+Current implementation evidence (latest branch commit `d29b0ac9a04c95d8469296d8768cf9abe4ba0369`; GitHub Actions run `51951800310`, completed successfully):
 - Added deterministic replay coverage for reordered graph/evidence insertion;
   the comparison uses BigInt-safe JSON serialization.
 - Added a mocked two-endpoint fixture that returns different hashes at the
@@ -474,11 +474,16 @@ Recorded benchmark baseline (GitHub Actions, Node.js v20.20.2, Linux x64,
   Heap deltas are GC-sensitive; one negative delta was observed and is not
   interpreted as negative allocation. Details are in benchmarks/README.md.
 
+Latest CI verification:
+- Install, typecheck, build, all 47 tests, and synthetic benchmark smoke runs
+  at 1,000, 5,000, and 10,000 blocks passed on the latest branch commit.
+
 Still outstanding before M5 can be VERIFIED:
-- Confirm CI for the latest classification-control tests.
-- Review the complete acceptance evidence and any remaining integration gaps.
+- Complete the final acceptance review of integration coverage and evidence
+  boundaries; distinguish existing unit/fixture coverage from end-to-end
+  integration coverage.
 - A measured false-negative rate remains out of scope without an independently
   labelled ground-truth corpus; do not imply one has been measured.
 
-M5 remains IN_PROGRESS until the latest CI is green and the acceptance evidence
-has been reviewed. Synthetic benchmarks are not production performance claims.
+M5 remains IN_PROGRESS: latest CI is green, but the final acceptance review
+and evidence-boundary sign-off are not yet complete. Synthetic benchmarks are not production performance claims.
