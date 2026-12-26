@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://superchain-interop-observatory.dev/schemas/evidence-bundle/v1.0.0",
+  "title": "SIO Evidence Bundle",
+  "description": "Versioned, read-only interchange envelope for observed Superchain block and dependency evidence. It does not assert protocol validity, canonicality, safety, or finality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundleType", "schemaVersion", "bundleId", "createdAt", "provenance", "graph", "limitations"],
+  "properties": {
+    "bundleType": { "const": "SIO_EVIDENCE_BUNDLE" },
+    "schemaVersion": { "const": "1.0.0" },
+    "bundleId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapterId", "adapterVersion", "collectedAt", "sourceId"],
+      "properties": {
+        "adapterId": { "type": "string", "minLength": 1 },
+        "adapterVersion": { "type": "string", "minLength": 1 },
+        "collectedAt": { "type": "string", "format": "date-time" },
+        "sourceId": { "type": "string", "minLength": 1 },
+        "sourceEndpoint": { "type": "string" }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blocks", "dependencies"],
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/block" }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/dependency" }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "$defs": {
+    "blockRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chainId", "blockNumber", "blockHash"],
+      "properties": {
+        "chainId": { "type": "string", "minLength": 1 },
+        "blockNumber": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+        "blockHash": { "type": "string", "pattern": "^0x[0-9a-fA-F]{64}$" }
+      }
+    },
+    "block": {
+      "allOf": [
+        { "$ref": "#/$defs/blockRef" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parentHash", "timestamp"],
+          "properties": {
+            "parentHash": { "type": "string", "pattern": "^0x[0-9a-fA-F]{64}$" },
+            "timestamp": { "type": "number", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "dependent", "messageIdentifier", "origin", "evidenceStatus"],
+      "properties": {
+        "source": { "$ref": "#/$defs/blockRef" },
+        "dependent": { "$ref": "#/$defs/blockRef" },
+        "messageIdentifier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin", "blockNumber", "logIndex", "timestamp", "chainId"],
+          "properties": {
+            "origin": { "type": "string", "pattern": "^0x[0-9a-fA-F]{40}$" },
+            "blockNumber": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$" },
+            "logIndex": { "type": "integer", "minimum": 0 },
+            "timestamp": { "type": "number", "minimum": 0 },
+            "chainId": { "type": "string", "minLength": 1 }
+          }
+        },
+        "origin": { "const": "MESSAGE_RELAY" },
+        "evidenceStatus": { "enum": ["CONFIRMED", "INCOMPLETE", "CONFLICTING", "UNKNOWN"] }
+      }
+    }
+  }
+}
