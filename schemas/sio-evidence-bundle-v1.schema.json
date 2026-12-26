@@ -12,7 +12,8 @@
     "createdAt",
     "provenance",
     "graph",
-    "limitations"
+    "limitations",
+    "observations"
   ],
   "properties": {
     "bundleType": {
@@ -86,6 +87,90 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "endpointId",
+          "endpointIdentity",
+          "requestedBlock",
+          "observedAt",
+          "status"
+        ],
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "endpointIdentity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requestedBlock": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "OBSERVED",
+              "MISSING_BLOCK",
+              "ERROR"
+            ]
+          },
+          "errorCode": {
+            "enum": [
+              "CHAIN_ID_MISMATCH",
+              "RPC_ERROR"
+            ]
+          },
+          "block": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "OBSERVED"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "block"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ERROR"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "errorCode"
+              ]
+            }
+          }
+        ]
       }
     }
   },
