@@ -93,3 +93,24 @@ before replay. Identical fixtures produce identical simulation reports.
 A restored link does not retroactively deliver observations dropped during an
 outage. The scenario must explicitly publish or replay the observation again
 after connectivity is restored. This behavior is tested and documented.
+
+
+## Scenario archive and replay
+
+Use `serializeResilienceNetworkScenario` to create a stable JSON archive with
+schema version `1.0.0`. Nodes, links, chain subscriptions, and events are
+normalized into deterministic order; BigInt block numbers are encoded as
+decimal strings. `deserializeResilienceNetworkScenario` validates the archive,
+restores BigInt values, and validates topology/event references before returning
+a runnable scenario.
+
+A restored scenario can be passed directly to
+`runResilienceNetworkSimulation`; identical archived inputs reproduce the
+same report.
+
+## Recovery after a partition
+
+The simulator does not silently replay observations missed during an outage.
+After a link is restored, a later observation publication is propagated across
+the restored path. This behavior is explicit and tested so a network partition
+cannot be mistaken for automatic catch-up.
