@@ -499,7 +499,7 @@ implementation claims are made.
 the controlled scope above. Broader protocol-level validation and an
 independently labelled ground-truth corpus remain future work.
 
-## M6 — Multi-Chain Resilience Observation (IN_PROGRESS)
+## M6 — Multi-Chain Resilience Observation (VERIFIED)
 
 ### Objective
 Establish a read-only observation coordinator for configured OP Stack chains
@@ -551,7 +551,22 @@ independence, canonicality, validity, safety, or finality. This milestone does
 not implement continuous polling, persistent storage, live Superchain network
 monitoring, or the OP Stack Supervisor/Verifier.
 
-**M6 status: IN_PROGRESS pending final CI and code review.** All criteria are
-implemented and have dedicated tests; they are not VERIFIED until the final
-branch commit passes automated checks.
+### Final CI verification
+- Final implementation commit: `3cbcacab95729d86fefbe4022f1f7220a766576b`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51953430508
+- Result: SUCCESS — install, typecheck, build, 64 tests across 7 files, and
+  benchmark smoke test all passed.
+- M6 tests cover independent multi-chain observation, endpoint disagreement,
+  partial availability, invalid identity/configuration, block-height mismatch,
+  and read-only URL boundaries.
+
+### Scope and limitations
+M6 performs on-demand read-only observations. It does not provide continuous
+polling, persistent storage, live Superchain monitoring, provider independence
+proof, canonicality, validity, safety, finality, or a full OP Stack
+Supervisor/Verifier. RPC responses remain observations, not protocol truth.
+
+**M6 status: VERIFIED.** All defined M6 acceptance criteria passed at the
+controlled scope above. Continuous operational monitoring and broader live
+network validation remain future work.
 
