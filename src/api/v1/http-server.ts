@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -38,6 +40,21 @@ async function handleRequest(
   }
 
   const url = new URL(request.url ?? "/", "http://localhost");
+  if (url.pathname === "/") {
+    try {
+      const html = await readFile(resolve(process.cwd(), "public/index.html"), "utf8");
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
+      });
+      response.end(method === "HEAD" ? undefined : html);
+    } catch {
+      sendJson(response, 503, { error: "OBSERVATORY_UI_UNAVAILABLE" });
+    }
+    return;
+  }
   const collectionPath = "/api/v1/resilience-passports";
   if (url.pathname === "/healthz") {
     sendJson(response, 200, { status: "ok", apiVersion: "v1" });
