@@ -39,7 +39,7 @@ export type EndpointObservation =
       endpoint: string;
       status: "ERROR";
       observedAt: string;
-      errorCode: "CHAIN_ID_MISMATCH" | "RPC_ERROR";
+      errorCode: "CHAIN_ID_MISMATCH" | "BLOCK_MISMATCH" | "RPC_ERROR";
       error: string;
     };
 
@@ -66,9 +66,31 @@ function normalizeChainId(value: string): string {
   }
 }
 
+function validateEndpointUrl(url: string): void {
+  const parsed = new URL(url);
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("Only HTTP(S) endpoints are supported");
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("RPC endpoint URLs must not embed credentials");
+  }
+}
+
 function endpointIdentity(url: string): string {
   const parsed = new URL(url);
   return parsed.host + parsed.pathname;
+}
+
+function requestedBlockNumber(block: string | number): bigint | null {
+  if (typeof block === "number") {
+    if (!Number.isSafeInteger(block) || block < 0) {
+      throw new Error("Block number must be a non-negative safe integer");
+    }
+    return BigInt(block);
+  }
+  if (/^0x[0-9a-f]+$/i.test(block)) return BigInt(block);
+  if (/^[0-9]+$/.test(block)) return BigInt(block);
+  return null;
 }
 
 export class MultiEndpointBlockObserver {
@@ -83,6 +105,11 @@ export class MultiEndpointBlockObserver {
     createClient: (url: string) => RpcReader = url => new ReadOnlyRpcClient(url),
   ) {
     if (!config.chainId.trim()) throw new Error("chainId is required");
+    try {
+      if (BigInt(config.chainId) < 0n) throw new Error();
+    } catch {
+      throw new Error("chainId must be a non-negative decimal or hexadecimal integer");
+    }
     if (!config.configurationVersion.trim()) {
       throw new Error("configurationVersion is required");
     }
@@ -94,6 +121,8 @@ export class MultiEndpointBlockObserver {
     if (ids.some(id => !id.trim()) || new Set(ids).size !== ids.length) {
       throw new Error("Endpoint IDs must be non-empty and unique");
     }
+
+    for (const endpoint of config.endpoints) validateEndpointUrl(endpoint.url);
 
     this.config = {
       ...config,
@@ -130,6 +159,18 @@ export class MultiEndpointBlockObserver {
             endpoint: block.endpoint || identity,
             status: "MISSING_BLOCK" as const,
             observedAt: block.observedAt,
+          };
+        }
+
+        const expectedNumber = requestedBlockNumber(requestedBlock);
+        if (expectedNumber !== null && BigInt(block.value.number) !== expectedNumber) {
+          return {
+            endpointId: endpoint.id,
+            endpoint: block.endpoint || identity,
+            status: "ERROR" as const,
+            observedAt: block.observedAt,
+            errorCode: "BLOCK_MISMATCH" as const,
+            error: "Requested block " + expectedNumber + ", received " + block.value.number,
           };
         }
 
