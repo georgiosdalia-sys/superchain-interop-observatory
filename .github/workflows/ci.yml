@@ -36,4 +36,4 @@ jobs:
         run: npm test
 
       - name: Synthetic graph benchmark smoke test
-        run: node benchmarks/graph-benchmark.mjs 1000 5000
+        run: node benchmarks/graph-benchmark.mjs 1000 5000 10000
