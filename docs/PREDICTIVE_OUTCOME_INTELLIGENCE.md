@@ -35,6 +35,7 @@ descriptive bound derived from the supplied in-sample residuals.
 - Missing, incomplete, or stale data: no definitive forecast.
 - Conflicting evidence: INDETERMINATE / CONFLICTING.
 - Duplicate or non-increasing timestamps: INDETERMINATE.
+- Observations later than the report generation time: INDETERMINATE.
 - Metric direction is explicit metadata; it is never inferred automatically.
 
 ## Interpretation
