@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://superchain-interop-observatory.dev/schemas/public-outcome-report/v1.0.0",
+  "title": "SIO Public Outcome Report",
+  "description": "Versioned, evidence-bounded outcome intelligence report. Forecasts are descriptive extrapolations, not probabilities or protocol guarantees.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reportType", "schemaVersion", "report"],
+  "properties": {
+    "reportType": { "const": "SIO_OUTCOME_REPORT" },
+    "schemaVersion": { "const": "1.0.0" },
+    "report": {
+      "type": "object",
+      "required": ["reportId", "generatedAtMs", "horizonMs", "overallSignal", "forecasts", "assumptions", "limitations"],
+      "properties": {
+        "reportId": { "type": "string", "minLength": 1 },
+        "generatedAtMs": { "type": "number", "minimum": 0 },
+        "horizonMs": { "type": "number", "exclusiveMinimum": 0 },
+        "overallSignal": { "enum": ["SINGLE_DETERIORATING_TREND", "MULTIPLE_DETERIORATING_TRENDS", "NO_DETERIORATING_TREND", "INSUFFICIENT_EVIDENCE"] },
+        "forecasts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["metricKey", "unit", "direction", "trend", "observedPointCount", "evidenceStatus", "explanation", "limitations"],
+            "properties": {
+              "metricKey": { "type": "string", "minLength": 1 },
+              "unit": { "type": "string" },
+              "direction": { "enum": ["HIGHER_IS_WORSE", "LOWER_IS_WORSE", "NEUTRAL"] },
+              "trend": { "enum": ["DETERIORATING", "IMPROVING", "STABLE", "TREND_UPWARD", "TREND_DOWNWARD", "INDETERMINATE"] },
+              "observedPointCount": { "type": "integer", "minimum": 0 },
+              "evidenceStatus": { "enum": ["COMPLETE", "INCOMPLETE", "CONFLICTING"] },
+              "historyStartMs": { "type": ["number", "null"] },
+              "historyEndMs": { "type": ["number", "null"] },
+              "forecastAtMs": { "type": ["number", "null"] },
+              "forecastValue": { "type": ["number", "null"] },
+              "empiricalResidualLower": { "type": ["number", "null"] },
+              "empiricalResidualUpper": { "type": ["number", "null"] },
+              "slopePerHorizon": { "type": ["number", "null"] },
+              "maximumAbsoluteResidual": { "type": ["number", "null"] },
+              "explanation": { "type": "string" },
+              "limitations": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "limitations": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

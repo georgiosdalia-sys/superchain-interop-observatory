@@ -23,31 +23,35 @@ Optional environment variables:
 - `PORT`: TCP port (default `3000`).
 - `SIO_PASSPORTS_FILE`: local JSON dataset path (default
   `public/passports.json`).
+- `SIO_OUTCOME_REPORTS_FILE`: optional JSON array of v1.0.0 public Outcome
+  Report envelopes. When unset, outcome-report API routes return HTTP 503.
 
 ## Browser Observatory
 
 Open `http://127.0.0.1:3000/`. The dashboard fetches the published passport
 collection, supports chain-ID filtering, and exposes evidence references,
-assumptions, and limitations. It uses text-only DOM rendering for API values
-and does not execute content from passport records.
+assumptions, and limitations. It also displays configured public Outcome
+Reports, their metric trends, forecast values, evidence status, assumptions,
+and limitations. API values are rendered as text and are never executed.
 
 ## API routes
 
 - `GET /healthz`: process health.
 - `GET /api/v1/resilience-passports?chainId=10&limit=50&offset=0`: list,
   optionally filter by chain and paginate.
-- `GET /api/v1/resilience-passports/{passportId}`: retrieve one passport.
+- `GET /api/v1/resilience-passports/{passportId}`: retrieve one passport.\n- `GET /api/v1/outcome-reports?metricKey=network.offline_nodes&limit=50&offset=0`: list public outcome reports, optionally filtered by metric.\n- `GET /api/v1/outcome-reports/{reportId}`: retrieve one public outcome report.
 
 Only GET and HEAD are accepted. Writes return HTTP 405. Unknown records and
 routes return 404. Invalid query parameters return 400. Responses use
 `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 
-The machine-readable contract is in `docs/openapi-v1.yaml`.
+The machine-readable contract is in `docs/openapi-v1.yaml`. The public Outcome Report envelope is defined in `schemas/public-outcome-report-v1.schema.json`.
 
 ## Publication and security boundary
 
-The server is a read-only reference implementation. The dataset is loaded
-from a local file at process startup; it does not ingest live RPC data,
+The server is a read-only reference implementation. Passport and outcome
+report datasets are loaded from local files at process startup; it does not
+ingest live RPC data,
 authenticate publishers, persist edits, or provide a hosted production
 deployment. Bind to localhost by default. Before public deployment, add
 operator authentication for data publication, TLS/reverse-proxy controls,

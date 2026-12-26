@@ -936,3 +936,8 @@ certification and additional provider integrations remain future work.
 
 Objective: deliver the public Outcome Assurance infrastructure, public
 Reliability Passports, Developer API, and an ecosystem-adoption proposal.
+
+The detailed workstreams, acceptance criteria, release gates, and production
+boundary are defined in `docs/M12_PUBLIC_OUTCOME_ASSURANCE.md`. Community
+review material is in `docs/COMMUNITY_REVIEW.md`. These documents do not mark
+M12 VERIFIED; implementation and external validation gates must pass.
