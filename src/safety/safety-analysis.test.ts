@@ -216,3 +216,78 @@ describe("M5 deterministic replay", () => {
     expect(serialize(replayReport)).toBe(serialize(firstReport));
   });
 });
+
+
+describe("M5 classification controls", () => {
+  it("preserves a fully evidenced safe dependency chain as supported", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 11);
+    const dependent = block("20", 2n, 12);
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+    graph.addDependency({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"3".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+
+    const report = analyzeSafety(
+      graph,
+      [observation(source), observation(dependent)],
+      "safe",
+    );
+
+    expect(report.state).toBe("SUPPORTED");
+    expect(report.blocks.map(item => item.state)).toEqual([
+      "SUPPORTED",
+      "SUPPORTED",
+    ]);
+    expect(report.incidents.filter(item => item.type === "DEPENDENCY_OUTSIDE_VIEW"))
+      .toEqual([]);
+  });
+
+  it("does not promote a conflicting source observation through a confirmed dependency", () => {
+    const graph = new DependencyGraph();
+    const source = block("10", 1n, 21);
+    const dependent = block("20", 2n, 22);
+    graph.addBlock(source);
+    graph.addBlock(dependent);
+    graph.addDependency({
+      source,
+      dependent,
+      messageIdentifier: {
+        origin: `0x${"4".repeat(40)}` as `0x${string}`,
+        blockNumber: source.blockNumber,
+        logIndex: 0,
+        timestamp: Number(source.blockNumber),
+        chainId: source.chainId,
+      },
+      origin: "MESSAGE_RELAY",
+      evidenceStatus: "CONFIRMED",
+    });
+
+    const report = analyzeSafety(
+      graph,
+      [
+        observation(source),
+        observation(source, { label: "unsafe", source: "second-provider" }),
+        observation(dependent),
+      ],
+      "safe",
+    );
+
+    expect(report.blocks.find(item => item.block.chainId === "10")?.state)
+      .toBe("INCONCLUSIVE");
+    expect(report.blocks.find(item => item.block.chainId === "20")?.state)
+      .toBe("UNKNOWN");
+    expect(report.state).toBe("INCONCLUSIVE");
+  });
+});
