@@ -40,6 +40,25 @@ async function handleRequest(
   }
 
   const url = new URL(request.url ?? "/", "http://localhost");
+  const staticAssets: Record<string, { path: string; contentType: string }> = {
+    "/app.js": { path: "public/app.js", contentType: "text/javascript; charset=utf-8" },
+    "/styles.css": { path: "public/styles.css", contentType: "text/css; charset=utf-8" },
+  };
+  const asset = staticAssets[url.pathname];
+  if (asset) {
+    try {
+      const content = await readFile(resolve(process.cwd(), asset.path));
+      response.writeHead(200, {
+        "content-type": asset.contentType,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      });
+      response.end(method === "HEAD" ? undefined : content);
+    } catch {
+      sendJson(response, 404, { error: "ASSET_NOT_FOUND" });
+    }
+    return;
+  }
   if (url.pathname === "/") {
     try {
       const html = await readFile(resolve(process.cwd(), "public/index.html"), "utf8");
@@ -47,7 +66,7 @@ async function handleRequest(
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",
-        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       });
       response.end(method === "HEAD" ? undefined : html);
     } catch {
@@ -81,7 +100,13 @@ async function handleRequest(
 
   const detailPrefix = collectionPath + "/";
   if (url.pathname.startsWith(detailPrefix)) {
-    const passportId = decodeURIComponent(url.pathname.slice(detailPrefix.length));
+    let passportId: string;
+    try {
+      passportId = decodeURIComponent(url.pathname.slice(detailPrefix.length));
+    } catch {
+      sendJson(response, 400, { error: "INVALID_PASSPORT_ID" });
+      return;
+    }
     if (!passportId || passportId.includes("/")) {
       sendJson(response, 400, { error: "INVALID_PASSPORT_ID" });
       return;
