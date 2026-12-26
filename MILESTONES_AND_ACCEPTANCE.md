@@ -673,10 +673,43 @@ M6 does not estimate probability or timing of reorganization, forecast
 canonical chain state, or claim protocol safety/finality. The output inherits
 all limitations of the source M5 preflight and supplied graph evidence.
 
-### M7 — Simulation & Resilience Testing (PLANNED)
+### M7 — Simulation & Resilience Testing (IN_PROGRESS)
 
-Objective: validate M5/M6 risk and recovery behavior against controlled,
-repeatable multi-chain fault and reorganization scenarios.
+Objective: validate M5 risk/preflight and M6 conditional recovery behavior
+against controlled, repeatable multi-chain fault and reorganization scenarios.
+
+#### Implemented in this branch
+- Deterministic in-memory scenario runner consumes immutable graph snapshots.
+- Fault injection can remove a targeted block observation or alter a targeted
+  dependency evidence status to UNKNOWN, INCOMPLETE, or CONFLICTING.
+- Each simulation executes the M5 preflight and M6 recovery projection.
+- Outputs retain scenario IDs, fault definitions, input counts, evidence
+  completeness, impacted blocks, and conditional recovery guidance.
+- Alternative scenarios are compared using explicit impact/evidence counts
+  with deterministic scenario ordering.
+- Fault injection mutates only a simulation copy, never the source graph.
+
+#### Acceptance
+- [x] Baseline scenario produces a conditional impact projection.
+- [x] Missing block evidence produces UNRESOLVED/INCOMPLETE.
+- [x] Uncertain dependency evidence does not propagate as confirmed.
+- [x] Source graph remains unchanged after injected faults.
+- [x] Scenario order does not change deterministic simulation results.
+- [x] Invalid scenario IDs and fault targets are rejected.
+- [x] Simulation usage and limitations are documented.
+- [x] Conflicting dependency evidence remains unresolved and is never treated
+      as confirmed propagation.
+- [x] Parent-chain reorganization scenarios propagate through confirmed
+      cross-chain dependencies in the deterministic graph model.
+- [x] Combined observation loss and dependency uncertainty remain explicitly
+      INCOMPLETE/UNRESOLVED.
+- [ ] Final CI and scope review before M7 can be VERIFIED.
+
+#### Scope
+M7 currently provides controlled in-memory fault injection, not a live
+multi-node chaos-testing network. It does not estimate event probabilities,
+control sequencers, submit transactions, or establish protocol validity,
+canonicality, or finality.
 
 ### M8 — Public Observatory, Resilience Passport & Developer API (PLANNED)
 

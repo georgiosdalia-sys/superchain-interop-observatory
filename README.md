@@ -76,7 +76,7 @@ Development Roadmap
 - M4: Safety-state analysis and incident reporting.
 - M5: Dependency Risk Intelligence & Preflight (VERIFIED).
 - M6: Prediction & Recovery Intelligence (VERIFIED).
-- M7: Simulation & Resilience Testing (PLANNED).
+- M7: Simulation & Resilience Testing (IN_PROGRESS).
 - M8: Public Observatory, Resilience Passport & Developer API (PLANNED).
 - M9: Resilience Simulation Network (PLANNED).
 - M10: Predictive Outcome Intelligence (PLANNED).
