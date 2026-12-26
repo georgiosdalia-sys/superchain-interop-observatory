@@ -84,7 +84,7 @@ function hexToBytes(value: string, label: string): Uint8Array {
 }
 
 function bytesToHex(bytes: Uint8Array): `0x${string}` {
-  return "0x" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return ("0x" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")) as `0x${string}`;
 }
 
 /** Ethereum Keccak-256 (legacy Keccak padding, not NIST SHA3-256). */
@@ -162,7 +162,7 @@ export interface ExecutingMessageObservation {
   destinationBlockHash: string;
   destinationTimestamp?: bigint;
   transactionHash: string;
-  logIndex: bigint;
+  logIndex: number;
 }
 
 export function decodeExecutingMessage(log: RpcLog): ExecutingMessageObservation {
