@@ -105,10 +105,15 @@ function findingsForImpact(impact: ReorgImpactResult): DependencyRiskFinding[] {
     MISSING_DEPENDENCY_BLOCK: 3,
     MISSING_PARENT_REFERENCE: 4,
   };
+  const findingKey = (finding: DependencyRiskFinding): string =>
+    getBlockKey(finding.source ?? finding.affectedBlock ?? {
+      chainId: "",
+      blockNumber: 0n,
+      blockHash: "0x" as `0x${string}`,
+    }) + "|" + (finding.dependent ? getBlockKey(finding.dependent) : "");
   return findings.sort((a, b) =>
     order[a.type] - order[b.type] ||
-    compareBlockRefs(a.source ?? a.affectedBlock ?? { chainId: "", blockNumber: 0n, blockHash: "0x" as `0x${string}` },
-      b.source ?? b.affectedBlock ?? { chainId: "", blockNumber: 0n, blockHash: "0x" as `0x${string}` }),
+    findingKey(a).localeCompare(findingKey(b)),
   );
 }
 
