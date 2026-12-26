@@ -226,3 +226,54 @@ describe("resilience simulation", () => {
   });
 
 });
+
+
+  it("simulates a parent reorganization across descendants and a cross-chain dependency", () => {
+    const graph = new DependencyGraph();
+    const parent = block("10", 100n, 1);
+    const child = {
+      ...block("10", 101n, 2),
+      parentHash: hash(1),
+    };
+    const remote = block("20", 200n, 3);
+    graph.addBlock(parent);
+    graph.addBlock(child);
+    graph.addBlock(remote);
+    graph.addDependency(edge(child, remote, 0));
+
+    const report = runResilienceSimulation([{
+      id: "parent-reorg",
+      description: "Parent block reorganization",
+      graph: graph.snapshot(),
+      hypotheticalReorgedBlocks: [parent],
+    }]);
+
+    expect(report.results[0]?.projection.status).toBe("CONDITIONAL_IMPACT");
+    expect(report.results[0]?.preflight.impactedBlocks).toHaveLength(3);
+  });
+
+  it("combines block evidence loss and conflicting dependency evidence conservatively", () => {
+    const { graph, source, dependent } = fixture();
+    const report = runResilienceSimulation([{
+      id: "combined-fault",
+      description: "Missing dependent block and conflicting dependency evidence",
+      graph: graph.snapshot(),
+      hypotheticalReorgedBlocks: [source],
+      faults: [
+        { type: "REMOVE_BLOCK_EVIDENCE", block: dependent },
+        {
+          type: "ALTER_DEPENDENCY_EVIDENCE",
+          source,
+          dependent,
+          messageLogIndex: 0,
+          evidenceStatus: "CONFLICTING",
+        },
+      ],
+    }]);
+
+    expect(report.results[0]?.projection.status).toBe("UNRESOLVED");
+    expect(report.results[0]?.preflight.uncertainDependencies).toHaveLength(1);
+    expect(report.results[0]?.preflight.uncertaintyReasons).toContain(
+      "MISSING_DEPENDENCY_BLOCK",
+    );
+  });
