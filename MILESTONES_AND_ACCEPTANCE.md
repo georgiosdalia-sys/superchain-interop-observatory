@@ -745,7 +745,8 @@ Resilience Passports and a read-only Developer API foundation.
 - [x] Tests cover passport creation, schema, defensive copies, filtering,
       pagination, and invalid input.
 - [x] Implement and test a GET-only Fetch HTTP adapter for the documented routes.
-- [x] Build an accessible static public Observatory page renderer with escaped content and no client-side script.
+- [x] Build an accessible Observatory page using external static assets and safe textContent rendering.
+- [x] Apply a restrictive Content Security Policy without unsafe-inline scripts/styles; test static assets and malformed passport IDs.
 - [ ] Complete security, privacy, and publication review before public launch.
 - [ ] Final CI and scope review before M8 can be VERIFIED.
 
