@@ -817,10 +817,45 @@ M9 is a discrete-event transport/observation model, not an OP Stack consensus,
 sequencer, or protocol simulator. It does not infer canonicality, validity,
 safety, or finality from node agreement.
 
-### M10 — Predictive Outcome Intelligence (PLANNED)
+### M10 — Predictive Outcome Intelligence (IN_PROGRESS)
 
-Objective: develop broader evidence-bounded outcome intelligence on top of
-validated simulation and operational observations.
+Objective: derive evidence-bounded trend intelligence from timestamped M9
+network observations, without claiming probabilities or protocol outcomes.
+
+#### Implemented in this branch
+- Convert M9 network simulation reports into timestamped operational metric
+  snapshots (dropped deliveries, offline nodes, divergent/unconverged chains,
+  successful deliveries).
+- Build deterministic metric histories with unique snapshot/metric IDs,
+  stable timestamp ordering, and fixed metric definitions.
+- Generate one-horizon linear least-squares extrapolations for histories with
+  at least three complete, strictly increasing observations.
+- Classify trends using explicit caller-declared metric direction and slope
+  tolerance.
+- Preserve source snapshot IDs, history bounds, forecast horizon, trend
+  explanation, and empirical residual envelope.
+- Incomplete, conflicting, future-dated, duplicate-timestamp, or invalid
+  observations block forecasting.
+
+#### Acceptance
+- [x] M9 network reports can be converted into timestamped metric snapshots.
+- [x] Metric histories are deterministic and preserve source provenance.
+- [x] Forecasts require at least three complete observations.
+- [x] Metric direction is explicit; neutral metrics are not labelled adverse.
+- [x] Future-dated and non-finite observations cannot produce a forecast.
+- [x] Alternative metric trends are summarized without probability or risk scores.
+- [x] Tests cover improving, deteriorating, stable/neutral, incomplete,
+      conflicting, duplicate, and future-dated evidence.
+- [x] Forecast methodology and limitations are documented.
+- [ ] Final CI and scope review before M10 can be VERIFIED.
+
+#### Scope
+M10 forecasts operational metrics from supplied histories using linear
+extrapolation. It does not estimate event probabilities, predict reorganization
+occurrence, forecast canonical chain state, or establish protocol safety,
+validity, canonicality, or finality. Empirical residual ranges are not
+statistical confidence intervals; synthetic simulation data is not production
+historical evidence.
 
 ### M11 — Open Standard & External Integrations (PLANNED)
 
