@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: Superchain Interop Observatory Developer API
+  version: 1.0.0
+  description: >-
+    Read-only API contract for evidence-backed SIO Resilience Passports.
+    Responses describe recorded observations and conditional analysis only;
+    they do not establish canonicality, validity, safety, or finality.
+servers:
+  - url: https://{host}
+    variables:
+      host:
+        default: api.example.invalid
+paths:
+  /api/v1/resilience-passports:
+    get:
+      operationId: listResiliencePassports
+      summary: List published Resilience Passports
+      parameters:
+        - name: chainId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Deterministically ordered passport page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PassportList"
+        "400":
+          description: Invalid pagination or filter
+  /api/v1/resilience-passports/{passportId}:
+    get:
+      operationId: getResiliencePassport
+      summary: Retrieve one Resilience Passport
+      parameters:
+        - name: passportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resilience Passport
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResiliencePassport"
+        "404":
+          description: Passport not found
+components:
+  schemas:
+    PassportList:
+      type: object
+      required: [apiVersion, schemaVersion, total, limit, offset, items]
+      properties:
+        apiVersion:
+          const: v1
+        schemaVersion:
+          const: 1.0.0
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+        offset:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResiliencePassport"
+    ResiliencePassport:
+      type: object
+      required:
+        - passportType
+        - schemaVersion
+        - passportId
+        - issuedAt
+        - subject
+        - scenario
+        - assessment
+        - evidenceCompleteness
+        - dependencyExposure
+        - conditionalProjection
+        - evidenceReferences
+        - assumptions
+        - limitations
+      properties:
+        passportType:
+          const: SIO_RESILIENCE_PASSPORT
+        schemaVersion:
+          const: 1.0.0
+        passportId:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+        subject:
+          type: object
+          required: [chainIds, blocks]
+          properties:
+            chainIds:
+              type: array
+              items:
+                type: string
+            blocks:
+              type: array
+              items:
+                type: object
+        scenario:
+          type: object
+        assessment:
+          enum: [EXPOSURE_IDENTIFIED, NO_EXPOSURE_OBSERVED, INCOMPLETE]
+        evidenceCompleteness:
+          enum: [COMPLETE, INCOMPLETE]
+        dependencyExposure:
+          type: object
+          required:
+            - impactedBlockCount
+            - confirmedDependencyCount
+            - uncertainDependencyCount
+            - findingCount
+          properties:
+            impactedBlockCount:
+              type: integer
+            confirmedDependencyCount:
+              type: integer
+            uncertainDependencyCount:
+              type: integer
+            findingCount:
+              type: integer
+        conditionalProjection:
+          type: object
+          required: [status, statement, guidance]
+          properties:
+            status:
+              enum: [CONDITIONAL_IMPACT, NO_EXPOSURE_OBSERVED, UNRESOLVED]
+            statement:
+              type: string
+            guidance:
+              type: array
+              items:
+                type: string
+        evidenceReferences:
+          type: array
+          items:
+            type: object
+        assumptions:
+          type: array
+          items:
+            type: string
+        limitations:
+          type: array
+          items:
+            type: string
