@@ -77,7 +77,7 @@ Development Roadmap
 - M5: Dependency Risk Intelligence & Preflight (VERIFIED).
 - M6: Prediction & Recovery Intelligence (VERIFIED).
 - M7: Simulation & Resilience Testing (VERIFIED).
-- M8: Public Observatory, Resilience Passport & Developer API (PLANNED).
+- M8: Public Observatory, Resilience Passport & Developer API (IN_PROGRESS).
 - M9: Resilience Simulation Network (PLANNED).
 - M10: Predictive Outcome Intelligence (PLANNED).
 - M11: Open Standard & External Integrations (PLANNED).
