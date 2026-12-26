@@ -54,3 +54,22 @@ It does not estimate probability of reorganization, failure, or finality, and
 does not establish canonicality, validity, safety, or finality. Forecast
 quality depends on the completeness, consistency, and representativeness of
 the source history.
+
+## Backtesting and drift monitoring
+
+`backtestOutcomeForecast` performs a rolling-origin, one-step-ahead
+backtest: each training window uses only earlier observations and is compared
+with the next recorded value. It reports mean and maximum absolute error.
+`evaluateForecastErrorBounds` compares those values with explicit
+caller-supplied maximum error thresholds; no default acceptance limit is
+silently selected.
+
+`detectOutcomeDrift` compares the mean of a fixed-size initial window with
+the mean of a fixed-size recent window. It reports the measured shift and
+caller-supplied absolute threshold. This is a transparent mean-shift
+diagnostic, not a statistical change-point significance test.
+
+Backtest and drift outputs remain indeterminate when the history is
+insufficient or evidence is conflicting/incomplete. Historical error and
+mean-shift diagnostics are monitoring aids, not guarantees of future model
+performance.
