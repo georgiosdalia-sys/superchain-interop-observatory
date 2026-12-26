@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { BlockNode } from "../../domain/types.js";
+import { DependencyGraph } from "../../graph/dependency-graph.js";
+import { analyzeDependencyRiskPreflight } from "../../risk/dependency-risk-preflight.js";
+import { projectRecoveryScenario } from "../../recovery/prediction-recovery.js";
+import {
+  createResiliencePassport,
+  PublicObservatoryReadModel,
+} from "./resilience-passport.js";
+import { listenPublicObservatory } from "./http-server.js";
+
+const servers: Array<{ close: () => void }> = [];
+function hash(value: number): `0x${string}` {
+  return `0x${value.toString(16).padStart(64, "0")}`;
+}
+function makeReadModel(): PublicObservatoryReadModel {
+  const graph = new DependencyGraph();
+  const source: BlockNode = {
+    chainId: "10",
+    blockNumber: 100n,
+    blockHash: hash(1),
+    parentHash: hash(0),
+    timestamp: 100,
+  };
+  graph.addBlock(source);
+  const preflight = analyzeDependencyRiskPreflight(graph, {
+    id: "http-fixture",
+    description: "HTTP integration fixture",
+    hypotheticalReorgedBlocks: [source],
+  });
+  const projection = projectRecoveryScenario(preflight);
+  const item = createResiliencePassport({
+    passportId: "passport-http",
+    issuedAt: "2026-12-26T12:00:00.000Z",
+    preflight,
+    projection,
+  });
+  return new PublicObservatoryReadModel([item]);
+}
+
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map(server =>
+    new Promise<void>(resolve => server.close(resolve)),
+  ));
+});
+
+describe("public observatory HTTP API", () => {
+  it("serves health, passport list, filtered list, and passport detail", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const health = await fetch(base + "/healthz");
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ status: "ok", apiVersion: "v1" });
+
+    const list = await fetch(base + "/api/v1/resilience-passports");
+    expect(list.status).toBe(200);
+    const body = await list.json() as { total: number; items: Array<{ passportId: string }> };
+    expect(body.total).toBe(1);
+    expect(body.items[0]?.passportId).toBe("passport-http");
+
+    const filtered = await fetch(base + "/api/v1/resilience-passports?chainId=10&limit=1");
+    expect(filtered.status).toBe(200);
+    expect((await filtered.json() as { total: number }).total).toBe(1);
+
+    const detail = await fetch(base + "/api/v1/resilience-passports/passport-http");
+    expect(detail.status).toBe(200);
+    expect((await detail.json() as { passportId: string }).passportId).toBe("passport-http");
+  });
+
+  it("returns stable client errors for missing records, invalid query, and write methods", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const base = `http://127.0.0.1:${address.port}`;
+
+    expect((await fetch(base + "/api/v1/resilience-passports/missing")).status).toBe(404);
+    expect((await fetch(base + "/api/v1/resilience-passports?limit=abc")).status).toBe(400);
+    expect((await fetch(base + "/api/v1/resilience-passports?limit=101")).status).toBe(400);
+    expect((await fetch(base + "/api/v1/resilience-passports", { method: "POST" })).status).toBe(405);
+  });
+
+  it("returns 404 for unknown paths and applies no-store response policy", async () => {
+    const { server, address } = await listenPublicObservatory(makeReadModel());
+    servers.push(server);
+    const response = await fetch(`http://127.0.0.1:${address.port}/unknown`);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+});
