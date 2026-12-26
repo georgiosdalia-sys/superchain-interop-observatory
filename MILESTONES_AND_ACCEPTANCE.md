@@ -434,5 +434,24 @@ Initial work sequence:
 6. Assess false-positive and false-negative behavior against explicit fixtures,
    then document limitations and results.
 
+Current implementation evidence (pending CI verification):
+- Added deterministic replay coverage for reordered graph/evidence insertion;
+  the comparison uses BigInt-safe JSON serialization.
+- Added a mocked two-endpoint fixture that returns different hashes at the
+  same block height. The RPC client preserves both observations; this fixture
+  does not assert which endpoint is canonical.
+- Added a standalone synthetic graph benchmark for graph construction,
+  strongly connected components, and reorganization impact. It records
+  Node.js/platform metadata, elapsed time, heap deltas, and result counts.
+- Added benchmark usage/limitations documentation and a CI smoke run at
+  1,000 and 5,000 blocks.
+
+Still outstanding before M5 can be VERIFIED:
+- Confirm the new CI run passes, including benchmark execution.
+- Record actual benchmark output and the exact runner environment.
+- Extend controlled reorganization/incomplete-evidence coverage as needed.
+- Complete explicit false-positive/false-negative fixture assessment and
+  document measured limitations.
+
 M5 is IN_PROGRESS. No integration-test, replay, scalability, or performance
 claim is considered verified until its test or measurement evidence is recorded.
