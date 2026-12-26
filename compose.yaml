@@ -8,7 +8,7 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3000
-      SIO_PASSPORTS_FILE: /app/data/passports.json
+      SIO_PASSPORTS_FILE: /app/public/passports.json
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
