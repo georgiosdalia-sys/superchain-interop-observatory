@@ -415,3 +415,24 @@ independent protocol validity, data-availability verification, canonicality,
 or finality.
 
 M4 status: VERIFIED. M5 may begin after this change is integrated into main.
+
+
+## M5 — IN_PROGRESS
+
+M4 has been merged into `main`. M5 validation and benchmarking now begins
+from the verified M4 baseline.
+
+Initial work sequence:
+1. Establish controlled, documented test fixtures and environment assumptions.
+2. Add deterministic replay checks for identical recorded graph and evidence
+   inputs, including stable report serialization.
+3. Add integration scenarios for endpoint disagreement, incomplete evidence,
+   and reorganization impact where the current architecture supports them.
+4. Build reproducible synthetic benchmark datasets for graph construction,
+   dependency traversal, and reorganization impact analysis.
+5. Measure runtime and memory under recorded Node.js and hardware conditions.
+6. Assess false-positive and false-negative behavior against explicit fixtures,
+   then document limitations and results.
+
+M5 is IN_PROGRESS. No integration-test, replay, scalability, or performance
+claim is considered verified until its test or measurement evidence is recorded.
