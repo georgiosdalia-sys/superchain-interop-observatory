@@ -95,8 +95,7 @@ async function load() {
   }
 }
 
-document.querySelector("#refresh").addEventListener("click", () => { load(); loadOutcomes();
-loadNetworkStatus(); loadNetworkStatus(); });
+document.querySelector("#refresh").addEventListener("click", () => { load(); loadOutcomes(); loadNetworkStatus(); });
 chain.addEventListener("keydown", event => {
   if (event.key === "Enter") load();
 });
@@ -156,3 +155,4 @@ async function loadOutcomes() {
 }
 
 loadOutcomes();
+loadNetworkStatus();
