@@ -754,10 +754,42 @@ This branch provides the passport schema and API read model, not a deployed
 public website or hosted API. Publication must not expose secrets or imply
 protocol safety, canonicality, validity, or finality.
 
-### M9 — Resilience Simulation Network (PLANNED)
+### M9 — Resilience Simulation Network (IN_PROGRESS)
 
-Objective: expand controlled scenario testing into a repeatable resilience
-simulation network.
+Objective: extend M7 deterministic scenario testing into a repeatable,
+multi-node network simulation of observation propagation, partitions,
+availability, and divergent observations.
+
+#### Implemented in this branch
+- Discrete-event simulation across configured nodes and directed links.
+- Fixed link propagation latency and deterministic event ordering.
+- Timestamped observation publication, link outages/restoration, and node
+  outages/recovery.
+- Multi-hop forwarding with duplicate-delivery suppression.
+- Node-local observation histories and explicit per-chain highest-observation
+  agreement summaries.
+- Conflicting hashes at the same observed height remain visible; no canonical
+  hash is selected.
+- Delivery, drop, duplicate, and event-log metrics.
+
+#### Acceptance
+- [x] Multi-node directed topology and chain subscriptions are configurable.
+- [x] Observation propagation follows configured link latency.
+- [x] Link partitions and node outages affect delivery as expected.
+- [x] Divergent same-height observations remain distinguishable.
+- [x] Duplicate forwarding is suppressed deterministically.
+- [x] Identical scenarios produce deterministic reports.
+- [x] Invalid topology and unknown event references are rejected.
+- [x] Simulation boundaries and assumptions are documented.
+- [ ] Add scenario replay export/import fixtures and recovery-after-partition
+      validation.
+- [ ] Add larger network-scale benchmark and performance methodology.
+- [ ] Final CI and scope review before M9 can be VERIFIED.
+
+#### Scope
+M9 is a discrete-event transport/observation model, not an OP Stack consensus,
+sequencer, or protocol simulator. It does not infer canonicality, validity,
+safety, or finality from node agreement.
 
 ### M10 — Predictive Outcome Intelligence (PLANNED)
 
