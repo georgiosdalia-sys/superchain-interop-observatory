@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import type { BlockNode, DependencyEdge } from "../domain/types.js";
 import {
@@ -124,3 +126,71 @@ describe("SIO Evidence Bundle standard", () => {
     })).toThrow("provenance fields");
   });
 });
+
+
+  it("accepts the independent v1 JSON compatibility fixture", () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), "fixtures/evidence-bundles/v1-minimal.json"),
+      "utf8",
+    );
+    const restored = deserializeEvidenceBundle(raw);
+    expect(restored.bundleId).toBe("external-fixture-v1");
+    expect(restored.graph.blocks[0]?.blockNumber).toBe("100");
+  });
+
+  it("canonicalizes externally assembled bundle order before serialization", () => {
+    const bundle = createEvidenceBundle({
+      bundleId: "bundle-canonical",
+      createdAt: "2026-12-26T12:01:00.000Z",
+      provenance,
+      graph: fixture(),
+    });
+    const reversed = {
+      ...bundle,
+      graph: {
+        blocks: [...bundle.graph.blocks].reverse(),
+        dependencies: [...bundle.graph.dependencies].reverse(),
+      },
+      limitations: [...bundle.limitations].reverse(),
+    };
+    expect(serializeEvidenceBundle(reversed)).toBe(serializeEvidenceBundle(bundle));
+  });
+
+  it("sanitizes endpoint query strings and rejects embedded credentials", () => {
+    const sanitized = createEvidenceBundle({
+      bundleId: "bundle-endpoint",
+      createdAt: "2026-12-26T12:01:00.000Z",
+      provenance: {
+        ...provenance,
+        sourceEndpoint: "https://rpc.example.test/path?apiKey=secret#fragment",
+      },
+      graph: fixture(),
+    });
+    expect(sanitized.provenance.sourceEndpoint).toBe("https://rpc.example.test/path");
+    expect(JSON.stringify(sanitized)).not.toContain("secret");
+
+    expect(() => createEvidenceBundle({
+      bundleId: "bundle-credentials",
+      createdAt: "2026-12-26T12:01:00.000Z",
+      provenance: {
+        ...provenance,
+        sourceEndpoint: "https://user:password@rpc.example.test",
+      },
+      graph: fixture(),
+    })).toThrow("embedded credentials");
+  });
+
+  it("returns validation errors for malformed nested arrays without throwing", () => {
+    const validation = validateEvidenceBundle({
+      bundleType: "SIO_EVIDENCE_BUNDLE",
+      schemaVersion: "1.0.0",
+      bundleId: "malformed",
+      createdAt: "2026-12-26T12:00:00.000Z",
+      provenance,
+      graph: { blocks: [null], dependencies: [null] },
+      limitations: [],
+    });
+    expect(validation.valid).toBe(false);
+    expect(validation.errors).toContain("Invalid block at index 0");
+    expect(validation.errors).toContain("Invalid dependency at index 0");
+  });
