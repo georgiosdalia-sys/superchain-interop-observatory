@@ -580,7 +580,7 @@ The product direction is **Superchain Resilience Infrastructure**, using
 The validation/benchmarking and multi-chain observation work above are
 cross-cutting engineering foundations and do not replace the product milestones.
 
-### M5 — Dependency Risk Intelligence & Preflight (IN_PROGRESS)
+### M5 — Dependency Risk Intelligence & Preflight (VERIFIED)
 
 Objective: turn the verified dependency graph, evidence, and safety analysis
 into an explainable preflight assessment of dependency exposure before a
