@@ -1,0 +1,75 @@
+# Resilience Simulation Network
+
+M9 extends deterministic scenario testing into a discrete-event, multi-node
+observation network. It models directed links, fixed propagation latency,
+partitions, node availability, and independently observed chain heads.
+
+## Scenario model
+
+A scenario defines:
+- Nodes and the chain IDs each node is configured to observe.
+- Directed links with non-negative fixed latency.
+- Timestamped events to publish an observation, take a node/link offline,
+  or restore it.
+- Unique stable IDs for nodes, links, and events.
+
+The event engine processes actions by simulation time and stable insertion
+order. Observation deliveries are checked against link and destination-node
+availability at delivery time. A node forwards a received observation across
+its available outbound links, while duplicate delivery is prevented.
+
+## Example
+
+```ts
+import { runResilienceNetworkSimulation } from
+  "../src/simulation/network/resilience-network.js";
+
+const report = runResilienceNetworkSimulation({
+  id: "regional-partition",
+  description: "Exercise observation propagation during a link outage",
+  nodes: [
+    { id: "node-a", chainIds: ["10"] },
+    { id: "node-b", chainIds: ["10"] },
+    { id: "node-c", chainIds: ["10"] },
+  ],
+  links: [
+    { id: "a-b", from: "node-a", to: "node-b", latencyMs: 20 },
+    { id: "b-c", from: "node-b", to: "node-c", latencyMs: 30 },
+  ],
+  events: [
+    {
+      id: "publish-head",
+      atMs: 0,
+      type: "PUBLISH_OBSERVATION",
+      nodeId: "node-a",
+      observation: {
+        chainId: "10",
+        blockNumber: 123n,
+        blockHash: "0x...",
+      },
+    },
+    {
+      id: "partition",
+      atMs: 25,
+      type: "SET_LINK_STATE",
+      linkId: "b-c",
+      online: false,
+    },
+  ],
+});
+```
+
+## Outputs
+
+The report includes node-local observation sets, final link/node states,
+delivery/drop/duplicate metrics, deterministic event log, and per-chain
+highest-observation agreement summaries. Distinct hashes at the same highest
+observed height remain visible; no hash is selected as canonical.
+
+## Boundaries
+
+This is a deterministic transport and observation-propagation model, not an
+OP Stack consensus, sequencer, or protocol simulator. It uses fixed latency
+and does not model bandwidth, packet jitter, authentication, cryptographic
+proofs, or automatic replay after outages. Node agreement does not establish
+canonicality, validity, safety, or finality.
