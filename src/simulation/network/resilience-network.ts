@@ -434,3 +434,109 @@ export function deserializeResilienceNetworkScenario(
     events,
   };
 }
+
+
+export const NETWORK_SCENARIO_SCHEMA_VERSION = "1.0.0" as const;
+
+interface SerializedNetworkObservation {
+  chainId: string;
+  blockNumber: string;
+  blockHash: `0x${string}`;
+}
+type SerializedNetworkEvent =
+  | { id: string; atMs: number; type: "PUBLISH_OBSERVATION"; nodeId: string; observation: SerializedNetworkObservation }
+  | { id: string; atMs: number; type: "SET_LINK_STATE"; linkId: string; online: boolean }
+  | { id: string; atMs: number; type: "SET_NODE_STATE"; nodeId: string; online: boolean };
+
+interface SerializedNetworkScenario {
+  id: string;
+  description: string;
+  nodes: Array<{ id: string; chainIds: string[] }>;
+  links: SimulationNetworkLink[];
+  events: SerializedNetworkEvent[];
+}
+
+interface NetworkScenarioArchive {
+  schemaVersion: typeof NETWORK_SCENARIO_SCHEMA_VERSION;
+  scenario: SerializedNetworkScenario;
+}
+
+/** Serializes a scenario into a stable, versioned, BigInt-safe archive. */
+export function serializeResilienceNetworkScenario(
+  scenario: ResilienceNetworkScenario,
+): string {
+  const normalized: SerializedNetworkScenario = {
+    id: scenario.id,
+    description: scenario.description,
+    nodes: [...scenario.nodes]
+      .map(node => ({ id: node.id, chainIds: [...node.chainIds].sort() }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+    links: [...scenario.links]
+      .map(link => ({ ...link }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+    events: [...scenario.events]
+      .sort((a, b) => a.atMs - b.atMs || a.id.localeCompare(b.id))
+      .map(event => event.type === "PUBLISH_OBSERVATION"
+        ? {
+            ...event,
+            observation: {
+              ...event.observation,
+              blockNumber: event.observation.blockNumber.toString(),
+            },
+          }
+        : { ...event }),
+  };
+  const archive: NetworkScenarioArchive = {
+    schemaVersion: NETWORK_SCENARIO_SCHEMA_VERSION,
+    scenario: normalized,
+  };
+  return JSON.stringify(archive, null, 2);
+}
+
+/** Restores and validates a versioned network scenario archive. */
+export function deserializeResilienceNetworkScenario(
+  serialized: string,
+): ResilienceNetworkScenario {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error("Scenario archive must be valid JSON");
+  }
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Scenario archive must be an object");
+  }
+  const archive = parsed as Partial<NetworkScenarioArchive>;
+  if (archive.schemaVersion !== NETWORK_SCENARIO_SCHEMA_VERSION ||
+      typeof archive.scenario !== "object" || archive.scenario === null) {
+    throw new Error("Unsupported or malformed scenario archive");
+  }
+
+  const raw = archive.scenario as SerializedNetworkScenario;
+  if (!Array.isArray(raw.nodes) || !Array.isArray(raw.links) ||
+      !Array.isArray(raw.events)) {
+    throw new Error("Scenario archive is missing topology or events");
+  }
+  const events: NetworkSimulationEvent[] = raw.events.map(event => {
+    if (event.type !== "PUBLISH_OBSERVATION") return { ...event };
+    if (!/^(0|[1-9][0-9]*)$/.test(event.observation.blockNumber)) {
+      throw new Error("Archived block number must be a non-negative decimal integer");
+    }
+    return {
+      ...event,
+      observation: {
+        ...event.observation,
+        blockNumber: BigInt(event.observation.blockNumber),
+      },
+    };
+  });
+  const scenario: ResilienceNetworkScenario = {
+    id: raw.id,
+    description: raw.description,
+    nodes: raw.nodes.map(node => ({ id: node.id, chainIds: [...node.chainIds] })),
+    links: raw.links.map(link => ({ ...link })),
+    events,
+  };
+  runResilienceNetworkSimulation(scenario);
+  return scenario;
+}
