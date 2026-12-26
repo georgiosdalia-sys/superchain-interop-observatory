@@ -769,7 +769,7 @@ It does not claim public hosting, live RPC ingestion, authenticated publishing,
 or production operations. Those deployment/data-pipeline requirements must be
 configured and reviewed before external public exposure.
 
-### M9 — Resilience Simulation Network (IN_PROGRESS)
+### M9 — Resilience Simulation Network (VERIFIED)
 
 Objective: extend M7 deterministic scenario testing into a repeatable,
 multi-node network simulation of observation propagation, partitions,
@@ -800,7 +800,16 @@ availability, and divergent observations.
 - [x] Network-scale synthetic benchmark and CI smoke test are implemented.
 - [x] Add scenario replay export/import fixtures and recovery-after-partition
       validation.
-- [ ] Final CI and scope review before M9 can be VERIFIED.
+- [x] Final CI and scope review passed.
+
+#### Final verification
+- Implementation head: `1f6b3aa77697100bddc321680847e677c1c4f159`.
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51956369616
+- Result: SUCCESS — install, typecheck, build, 114 tests across 15 files,
+  graph benchmark, and 100/500/1,000-node network benchmark smoke tests passed.
+- Network benchmark on Node v20.20.2, Linux x64: 100 nodes / 99 links
+  8.110 ms; 500 / 499 8.263 ms; 1,000 / 999 26.591 ms. These are single-run
+  synthetic CI baselines, not production capacity guarantees.
 
 #### Scope
 M9 is a discrete-event transport/observation model, not an OP Stack consensus,
