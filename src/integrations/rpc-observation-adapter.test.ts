@@ -20,12 +20,12 @@ function client(
     }),
     getBlock: async requested => ({
       value: behavior === "MISSING" ? null : {
-        number: behavior === "WRONG_BLOCK"
+        number: (behavior === "WRONG_BLOCK"
           ? "0x999"
-          : "0x" + BigInt(requested).toString(16),
+          : "0x" + BigInt(requested).toString(16)) as `0x${string}`,
         hash: blockHash,
         parentHash,
-        timestamp: "0x64",
+        timestamp: "0x64" as `0x${string}`,
       },
       endpoint,
       observedAt,
