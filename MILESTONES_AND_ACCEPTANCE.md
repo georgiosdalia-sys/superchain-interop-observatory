@@ -852,8 +852,8 @@ validated M9 simulation and timestamped operational observations.
 - [x] Tests cover improving, deteriorating, neutral, insufficient, conflicting,
       duplicate-time, and multiple-trend scenarios.
 - [x] Prediction methodology and limitations are documented.
-- [ ] Add rolling replay/backtest evaluation on recorded historical fixtures.
-- [ ] Add drift and forecast-error monitoring with explicit acceptance bounds.
+- [x] Add rolling replay/backtest evaluation on recorded historical fixtures.
+- [x] Add drift and forecast-error monitoring with explicit caller-supplied acceptance bounds.
 - [ ] Final CI and scope review before M10 can be VERIFIED.
 
 #### Scope
