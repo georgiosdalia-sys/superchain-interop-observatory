@@ -176,6 +176,21 @@ In particular:
 - `finalized` must not be inferred from RPC provider agreement.
 - An analytical classification must be distinguishable from an observed Supervisor safety level.
 
+### Current specification review — 2026-12-26
+
+Reviewed against the current official OP Stack pages:
+- Verifier: https://specs.optimism.io/interop/verifier.html
+- Supervisor: https://specs.optimism.io/interop/supervisor.html
+- Messaging: https://specs.optimism.io/interop/messaging.html
+
+Important implementation consequences:
+- The Verifier safety labels are `unsafe`, `cross-unsafe`, `safe`, and `finalized`; `local-safe` is exposed as a distinct Supervisor safety level. Do not force these into one total ordering.
+- `cross-unsafe` requires the full dependency graph to be resolved for valid cross-chain messages, while at least one dependency may remain unsafe.
+- `safe` requires the relevant cross-unsafe dependency graph to be resolved and data to be available.
+- The Messaging specification resolves graph components and explicitly supports cyclic and transitive dependencies. A cycle is not automatically invalid.
+- For a given safety view, dependencies pointing outside that view invalidate the component for that view. Such a dependency may become valid if the safety view changes.
+- SIO does not currently implement full canonical-block filtering, message validity, data-availability verification, or Supervisor-equivalent component resolution. Its output must therefore remain an explicitly conservative analytical result, not a protocol verdict.
+
 ### SIO Requirements
 
 - [ ] Preserve the exact observed safety label.
@@ -353,3 +368,19 @@ No protocol-validity or finality claim may be introduced merely because a graph 
 ---
 
 End of Specification Alignment.
+## M4 — Conservative Safety Analysis
+
+The safety-analysis module records protocol safety labels as observations
+and keeps derived analytical conclusions separate from those observations.
+
+- `local-safe` is not treated as cross-chain `safe`.
+- Missing observations produce UNKNOWN.
+- Conflicting observations produce INCONCLUSIVE.
+- Non-canonical blocks produce INVALID.
+- Incomplete or unconfirmed evidence cannot support a safety view.
+- Dependency uncertainty propagates conservatively.
+- Dependency cycles are reported as graph incidents; a cycle alone does not make otherwise supported members unsafe or unknown.
+- RPC-provider agreement is not proof of canonicality or finality.
+
+This module is an independent analytical component, not an implementation
+of the OP Stack Supervisor or Verifier.

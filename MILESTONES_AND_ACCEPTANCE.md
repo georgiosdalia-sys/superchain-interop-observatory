@@ -379,3 +379,39 @@ The initial development priority is:
 ---
 
 End of Milestones and Acceptance Criteria.
+## M4 — VERIFIED
+
+M4 safety analysis and incident intelligence has passed its defined acceptance
+criteria on the implementation branch `fix/m4-safety-analysis-hardening`.
+
+Verification evidence:
+- GitHub Actions run: https://github.com/georgiosdalia-sys/superchain-interop-observatory/actions/runs/51950599846
+- Verified commit: `dc332dcfb8ad83500a6716dd7534a0bd44005866`
+- Dependency installation: passed.
+- TypeScript typecheck: passed.
+- Production build: passed.
+- Complete Vitest suite: passed.
+
+Acceptance review:
+- [x] Safety terminology and the distinction between Verifier and Supervisor
+      views are documented against the official OP Stack specifications.
+- [x] Observed labels are retained separately from derived analytical states.
+- [x] Dependency evidence is evaluated conservatively and propagated
+      deterministically, including escalation when stronger invalid evidence
+      is discovered.
+- [x] Missing observations and incomplete dependencies produce UNKNOWN.
+- [x] Conflicting observations produce INCONCLUSIVE.
+- [x] RPC agreement is not treated as proof of canonicality.
+- [x] Protocol finality is not independently claimed.
+- [x] Incidents retain block references and supporting evidence.
+- [x] Reports include assumptions and implementation limitations.
+- [x] Automated tests cover supported, unsafe, conflicting, incomplete,
+      non-canonical, multi-hop dependency, cycle, and invalid-dependency cases.
+
+Scope boundary:
+M4 is verified as SIO's conservative analytical safety component. It is not
+an implementation of the OP Stack Supervisor or Verifier and does not claim
+independent protocol validity, data-availability verification, canonicality,
+or finality.
+
+M4 status: VERIFIED. M5 may begin after this change is integrated into main.
